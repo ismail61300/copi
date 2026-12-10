@@ -6,8 +6,9 @@ cd "$(dirname "$0")"
 VERSION=0.1.0   # bump for each release; the tag is v$VERSION
 BUILD=1
 
-swift build -c release
-.build/release/Copi --self-check
+swift build -c release --arch arm64 --arch x86_64   # universal: Apple Silicon and Intel
+BIN="$(swift build -c release --arch arm64 --arch x86_64 --show-bin-path)/Copi"
+"$BIN" --self-check
 
 APP=CoPi.app
 rm -rf "$APP"
@@ -15,7 +16,7 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 # SwiftPM records the deployment target (14.0) as the SDK version, so macOS runs the app in
 # compatibility mode (old window corners and controls). Record the real SDK, as Xcode does.
 vtool -set-build-version macos 14.0 "$(xcrun --show-sdk-version)" -replace \
-  -output "$APP/Contents/MacOS/CoPi" .build/release/Copi
+  -output "$APP/Contents/MacOS/CoPi" "$BIN"
 
 # App icon
 ICONSET=.build/AppIcon.iconset
