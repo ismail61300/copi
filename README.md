@@ -8,8 +8,9 @@ images and files) and lets you copy it again with one click. No account, no trac
 - Menu bar panel with a grid of recent copies: Quick Look previews for files and images, a name under each.
 - Search, arrow-key navigation, Return to copy again, ⌘⌫ to delete, Esc to close.
 - Global show/hide shortcut (Settings → Global Shortcut).
-- Keeps up to 200 items. Passwords from password managers (concealed or transient pasteboard types) are
-  never saved.
+- Keeps up to 200 items (pinned items stay on top and outside the limit). Throwaway copies (transient
+  pasteboard types) are never saved; passwords from password managers are saved unless you turn off
+  Save Passwords. Copies made in apps you ignore are not saved.
 - Pause recording, clear history, start at login, theme and accent color, first-launch tour, 11 languages.
 
 Requires macOS 14 or later.

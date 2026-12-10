@@ -16,6 +16,8 @@ struct SettingsView: View {
     @AppStorage(AutoPaste.defaultsKey) private var autoPaste = false
     @State private var pasteAllowed = AutoPaste.isTrusted
     @State private var ignoredApps = Clipboard.ignoredApps
+    @AppStorage(Clipboard.savePasswordsKey) private var savePasswords = true
+    @State private var showHistoryInfo = false
     private let updates = UpdateChecker.shared
 
     var body: some View {
@@ -42,8 +44,23 @@ struct SettingsView: View {
             }
 
             Section {
-                Toggle(L(.recordCopies), isOn: Binding(get: { clipboard.isRecording },
-                                                      set: { clipboard.isRecording = $0 }))
+                Toggle(isOn: Binding(get: { clipboard.isRecording }, set: { clipboard.isRecording = $0 })) {
+                    HStack(spacing: 6) {
+                        Text(L(.recordCopies))
+                        Button { showHistoryInfo.toggle() } label: { Image(systemName: "info.circle") }
+                            .buttonStyle(.borderless)
+                            .foregroundStyle(.secondary)
+                            .popover(isPresented: $showHistoryInfo, arrowEdge: .bottom) {
+                                Text([L(.recordHint), L(.ignoredHint), L(.historyHint, Clipboard.limit),
+                                      L(.pinnedHint), L(.passwordsHint)].joined(separator: "\n\n"))
+                                    .font(.callout)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                    .frame(width: 280, alignment: .leading)
+                                    .padding(14)
+                            }
+                    }
+                }
+                Toggle(L(.savePasswords), isOn: $savePasswords)
                 if clipboard.accessBlocked {
                     LabeledContent {
                         Button(L(.openPrivacy)) { NSWorkspace.shared.open(Clipboard.privacySettings) }
@@ -79,9 +96,6 @@ struct SettingsView: View {
                 }
             } header: {
                 Text(L(.history))
-            } footer: {
-                footer([L(.recordHint), L(.ignoredHint), L(.historyHint, Clipboard.limit), L(.pinnedHint)]
-                    .joined(separator: " "))
             }
 
             Section {
