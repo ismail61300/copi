@@ -12,6 +12,8 @@ struct SettingsView: View {
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
     @AppStorage(UpdateChecker.autoKey) private var updateAuto = false
     @AppStorage(Clipboard.soundsKey) private var sounds = true
+    @AppStorage(Clipboard.copySoundKey) private var copySound = "Tink"
+    @AppStorage(Clipboard.pasteSoundKey) private var pasteSound = "Pop"
     @AppStorage(ThemeChoice.defaultsKey) private var theme = ThemeChoice.system.rawValue
     @AppStorage(AccentChoice.defaultsKey) private var accent = AccentChoice.system.rawValue
     private let updates = UpdateChecker.shared
@@ -55,6 +57,10 @@ struct SettingsView: View {
                 Toggle(L(.recordCopies), isOn: Binding(get: { clipboard.isRecording },
                                                       set: { clipboard.isRecording = $0 }))
                 Toggle(L(.playSounds), isOn: $sounds)
+                if sounds {
+                    soundPicker(L(.copySound), selection: $copySound)
+                    soundPicker(L(.pasteSound), selection: $pasteSound)
+                }
                 if clipboard.accessBlocked {
                     LabeledContent {
                         Button(L(.openPrivacy)) { NSWorkspace.shared.open(Clipboard.privacySettings) }
@@ -134,6 +140,25 @@ struct SettingsView: View {
         case .available(let version, _, _): L(.updateAvailable, version)
         case .installing: L(.updateInstalling)
         case .failed: L(.updateFailed)
+        }
+    }
+
+    /// Picking a sound plays it; the button next to the menu plays it again.
+    private func soundPicker(_ title: String, selection: Binding<String>) -> some View {
+        LabeledContent(title) {
+            HStack(spacing: 6) {
+                Picker(title, selection: selection) {
+                    ForEach(Clipboard.soundNames, id: \.self) { Text(verbatim: $0).tag($0) }
+                }
+                .labelsHidden()
+                .fixedSize()
+                .onChange(of: selection.wrappedValue) { _, name in Clipboard.preview(name) }
+                Button { Clipboard.preview(selection.wrappedValue) } label: {
+                    Image(systemName: "play.fill")
+                }
+                .buttonStyle(.borderless)
+                .help(L(.playSound))
+            }
         }
     }
 

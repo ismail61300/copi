@@ -31,6 +31,10 @@ struct Item: Codable, Identifiable, Equatable {
 final class Clipboard {
     nonisolated static let limit = 200
     nonisolated static let soundsKey = "sounds"
+    nonisolated static let copySoundKey = "copySound", pasteSoundKey = "pasteSound"
+    /// The system alert sounds (System Settings → Sound), softest first.
+    nonisolated static let soundNames = ["Tink", "Pop", "Purr", "Bottle", "Morse", "Frog", "Glass", "Ping",
+                                         "Blow", "Funk", "Hero", "Submarine", "Sosumi", "Basso"]
     /// Bigger copies are skipped so one huge text or image can't bloat memory and history.json.
     nonisolated static let maxBytes = 10 * 1024 * 1024
     /// nspasteboard.org markers plus the private ones password managers and text expanders use.
@@ -92,16 +96,16 @@ final class Clipboard {
         if let urls = pb.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL],
            !urls.isEmpty {
             add(Item(files: urls.map(\.path)))
-            Self.play("Tink")
+            Self.play(Self.copySoundKey, default: "Tink")
         } else if let s = pb.string(forType: .string), !s.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             guard s.utf8.count <= Self.maxBytes else { return }
             add(Item(text: s))
-            Self.play("Tink")
+            Self.play(Self.copySoundKey, default: "Tink")
         } else if let img = NSImage(pasteboard: pb), let tiff = img.tiffRepresentation,
                   let png = NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:]) {
             guard png.count <= Self.maxBytes else { return }
             add(Item(image: png))
-            Self.play("Tink")
+            Self.play(Self.copySoundKey, default: "Tink")
         }
     }
 
@@ -117,13 +121,20 @@ final class Clipboard {
         }
         lastChange = pb.changeCount  // don't re-capture our own write
         add(item)
-        Self.play("Pop")  // the item is back on the clipboard, ready to paste
+        Self.play(Self.pasteSoundKey, default: "Pop")  // the item is back on the clipboard, ready to paste
     }
 
-    /// System sound, unless turned off in Settings (on by default).
-    private static func play(_ name: String) {
+    /// The sound chosen in Settings, unless sounds are turned off (on by default).
+    private static func play(_ key: String, default name: String) {
         guard UserDefaults.standard.object(forKey: soundsKey) as? Bool ?? true else { return }
-        NSSound(named: name)?.play()
+        preview(UserDefaults.standard.string(forKey: key) ?? name)
+    }
+
+    static func preview(_ name: String) {
+        // NSSound(named:) returns a shared instance: stop it so a quick replay starts from the top.
+        guard let sound = NSSound(named: name) else { return }
+        sound.stop()
+        sound.play()
     }
 
     // MARK: - History
