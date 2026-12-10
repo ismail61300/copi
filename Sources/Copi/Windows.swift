@@ -11,6 +11,7 @@ struct SettingsView: View {
     @AppStorage(Shortcut.defaultsKey) private var shortcutJSON = ""
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
     @AppStorage(UpdateChecker.autoKey) private var updateAuto = false
+    @AppStorage(Clipboard.soundsKey) private var sounds = true
     @AppStorage(ThemeChoice.defaultsKey) private var theme = ThemeChoice.system.rawValue
     @AppStorage(AccentChoice.defaultsKey) private var accent = AccentChoice.system.rawValue
     private let updates = UpdateChecker.shared
@@ -53,6 +54,7 @@ struct SettingsView: View {
             Section {
                 Toggle(L(.recordCopies), isOn: Binding(get: { clipboard.isRecording },
                                                       set: { clipboard.isRecording = $0 }))
+                Toggle(L(.playSounds), isOn: $sounds)
                 if clipboard.accessBlocked {
                     LabeledContent {
                         Button(L(.openPrivacy)) { NSWorkspace.shared.open(Clipboard.privacySettings) }

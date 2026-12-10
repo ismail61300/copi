@@ -48,6 +48,7 @@ enum K: CaseIterable {
     case version, aboutBody
     case updates, updateAuto, updateCheck, updateChecking, upToDate, updateAvailable, updateInstall, updateInstalling, updateFailed, updateNote
     case accessBlocked, openPrivacy
+    case playSounds
     case appearance, theme, matchSystem, themeLight, themeDark, accent
     case blue, purple, pink, red, orange, yellow, green, graphite
     case onbWindow, onbWelcomeTitle, onbWelcomeBody, onbCopiesTitle, onbCopiesBody, onbFindTitle, onbFindBody
@@ -164,6 +165,7 @@ enum Strings {
         .onbNext: ["Continue", "继续", "जारी रखें", "Continuar", "متابعة", "Continuer", "চালিয়ে যান", "Continuar", "Продолжить", "Lanjutkan", "Devam"],
         .onbBack: ["Back", "返回", "वापस", "Atrás", "رجوع", "Retour", "পেছনে", "Voltar", "Назад", "Kembali", "Geri"],
         .onbDone: ["Get started", "开始使用", "शुरू करें", "Empezar", "ابدأ", "Commencer", "শুরু করুন", "Começar", "Начать", "Mulai", "Başla"],
+        .playSounds: ["Play Copy and Paste Sounds", "播放拷贝和粘贴声音", "कॉपी और पेस्ट की आवाज़ चलाएँ", "Reproducir sonidos al copiar y pegar", "تشغيل أصوات النسخ واللصق", "Sons de copie et de collage", "কপি ও পেস্টের শব্দ চালান", "Tocar sons ao copiar e colar", "Звуки копирования и вставки", "Putar Suara Salin dan Tempel", "Kopyalama ve Yapıştırma Sesleri"],
         .recordCopies: ["Save Copied Items", "保存拷贝的内容", "कॉपी की गई चीज़ें सहेजें", "Guardar lo copiado", "حفظ العناصر المنسوخة", "Enregistrer les éléments copiés", "কপি করা আইটেম সংরক্ষণ করুন", "Salvar itens copiados", "Сохранять скопированное", "Simpan Item yang Disalin", "Kopyalananları Kaydet"],
         .recordHint: [
             "Turn off to stop adding new copies to the history.",
