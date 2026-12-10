@@ -38,13 +38,18 @@ tell application "Finder"
     set current view of container window to icon view
     set toolbar visible of container window to false
     set statusbar visible of container window to false
-    set bounds of container window to {450, 296, 990, 636}
+    try
+      set pathbar visible of container window to false
+    end try
+    -- 224 pt of content under a 28 pt title bar, centred on a 1710×1107 screen: icons (128) with names
+    -- (~24) and 36 pt free above and below.
+    set bounds of container window to {585, 427, 1125, 679}
     set opts to the icon view options of container window
     set arrangement of opts to not arranged
     set icon size of opts to 128
     set text size of opts to 13
-    set position of item "CoPi.app" of container window to {140, 150}
-    set position of item "Applications" of container window to {400, 150}
+    set position of item "CoPi.app" of container window to {140, 100}
+    set position of item "Applications" of container window to {400, 100}
     update without registering applications
     close
     -- Finder writes .DS_Store lazily: reopen and wait so the layout is on disk before detaching.
@@ -57,6 +62,11 @@ end tell
 APPLESCRIPT
 sleep 2
 sync
+hdiutil detach "$VOLUME" >/dev/null
+# Opening the volume in Finder made fseventsd write .fseventsd, which Finders that show hidden files
+# display. Remove it on a mount Finder doesn't see, so nothing recreates it.
+VOLUME=$(hdiutil attach -readwrite -noverify -noautoopen -nobrowse "$WORK/rw.dmg" | sed -n 's|.*\(/Volumes/.*\)$|\1|p' | head -1)
+rm -rf "$VOLUME/.fseventsd"
 hdiutil detach "$VOLUME" >/dev/null
 hdiutil convert "$WORK/rw.dmg" -format UDZO -o dist/CoPi.dmg >/dev/null
 [ -n "$IDENTITY" ] && codesign --timestamp -s "$IDENTITY" dist/CoPi.dmg
