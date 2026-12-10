@@ -64,11 +64,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         panel.makeKeyAndOrderFront(nil)
     }
 
-    /// Settings, Help and About as ordinary windows; titles follow the language via `.navigationTitle`.
+    /// Settings, Help and About as ordinary windows; the title follows the language on each show.
     func show(_ kind: AppWindow) {
         panel.close()
         let window = windows[kind] ?? makeWindow(kind)
         windows[kind] = window
+        window.title = switch kind {  // set on every show so it follows the language
+        case .settings: L(.settingsTitle)
+        case .about: L(.about)
+        }
         NSApp.activate()
         window.makeKeyAndOrderFront(nil)
     }
@@ -78,10 +82,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         case .settings: AnyView(SettingsView(clipboard: clipboard))
         case .about: AnyView(AboutView())
         }
-        let controller = NSHostingController(rootView: Localized { root })
-        controller.sceneBridgingOptions = [.title]
-        controller.sizingOptions = [.preferredContentSize]
-        let window = NSWindow(contentViewController: controller)
+        // Set up like SoundPath's Settings window: default hosting sizing. `.preferredContentSize` plus
+        // title bridging loops in Update Constraints and crashes on the macOS 26+ SDK.
+        let window = NSWindow(contentViewController: NSHostingController(rootView: Localized { root }))
         window.styleMask = [.titled, .closable]
         window.isReleasedWhenClosed = false
         window.center()
