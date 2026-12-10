@@ -355,12 +355,24 @@ private struct FileThumbnail: View {
 }
 
 private extension View {
-    /// Accent ring just outside a preview's own bounds (it follows the fitted image, not the tile).
-    func selectionRing(_ on: Bool) -> some View {
-        overlay {
-            RoundedRectangle(cornerRadius: 6, style: .continuous)
-                .strokeBorder(on ? AnyShapeStyle(.tint) : AnyShapeStyle(.clear), lineWidth: 2.5)
-                .padding(-4)
+    /// Accent outline that follows the preview's own silhouette (its opaque pixels: a folder's tab, an
+    /// icon's rounded corners, a screenshot's straight edges) and starts exactly where the preview ends.
+    /// Drawn as the preview's shape filled with the tint and nudged out in 16 directions behind it.
+    /// Apply before `.task` and other side effects: the view is copied into each mask.
+    @ViewBuilder func selectionRing(_ on: Bool, width: CGFloat = 2.5) -> some View {
+        if on {
+            background {
+                ZStack {
+                    ForEach(0..<16, id: \.self) { step in
+                        let angle = Double(step) / 16 * 2 * .pi
+                        Rectangle().fill(.tint)
+                            .mask { self }
+                            .offset(x: cos(angle) * width, y: sin(angle) * width)
+                    }
+                }
+            }
+        } else {
+            self
         }
     }
 }
