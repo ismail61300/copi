@@ -33,6 +33,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusItem: NSStatusItem?
     private var windows: [AppWindow: NSWindow] = [:]
     private var appliedTheme: ThemeChoice?
+    private var onboarding: NSWindow?
     private lazy var panel = Panel(rootView: AnyView(Localized {
         HistoryView(clipboard: clipboard) { [weak self] in self?.show($0) }
     }
@@ -52,11 +53,44 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         Task { await UpdateChecker.shared.runAutomaticChecks() }
         HotKey.shared.action = { [weak self] in self?.togglePanel() }
         applyPreferences()
+        if !UserDefaults.standard.bool(forKey: OnboardingView.doneKey) { showOnboarding() }
         // Settings writes to UserDefaults; apply what needs an AppKit side effect when it changes.
         NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil,
                                                queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.applyPreferences() }
         }
+    }
+
+    /// First-launch tour, set up like SoundPath's: dark, fixed size, exactly centred. Closing it (or
+    /// "Get started") marks it done; "Get started" then opens the panel to show where CoPi lives.
+    private func showOnboarding() {
+        let root = Localized {
+            OnboardingView(clipboard: clipboard) { [weak self] in
+                self?.onboarding?.close()
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { self?.togglePanel() }
+            }
+        }
+        let hosting = NSHostingController(rootView: root)
+        hosting.sizingOptions = []  // the window size is fixed below, not derived from the content
+        let window = NSWindow(contentViewController: hosting)
+        window.title = L(.onbWindow)
+        window.styleMask = [.titled, .closable, .fullSizeContentView]
+        window.titlebarAppearsTransparent = true
+        window.titleVisibility = .hidden
+        window.appearance = NSAppearance(named: .darkAqua)
+        window.isReleasedWhenClosed = false
+        window.setContentSize(OnboardingView.size)
+        // Exactly centred (NSWindow.center() sits above the middle).
+        if let frame = NSScreen.main?.visibleFrame {
+            window.setFrameOrigin(NSPoint(x: frame.midX - window.frame.width / 2, y: frame.midY - window.frame.height / 2))
+        }
+        NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: window,
+                                               queue: .main) { _ in
+            UserDefaults.standard.set(true, forKey: OnboardingView.doneKey)
+        }
+        onboarding = window
+        window.makeKeyAndOrderFront(nil)
+        NSApp.activate()
     }
 
     /// Idempotent and cheap: HotKey.set skips an unchanged shortcut.

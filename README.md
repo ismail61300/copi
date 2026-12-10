@@ -10,7 +10,7 @@ images and files) and lets you copy it again with one click. No account, no trac
 - Global show/hide shortcut (Settings → Global Shortcut).
 - Keeps up to 200 items. Passwords from password managers (concealed or transient pasteboard types) are
   never saved.
-- Pause recording, clear history, start at login, 11 languages.
+- Pause recording, clear history, start at login, theme and accent color, first-launch tour, 11 languages.
 
 Requires macOS 14 or later.
 

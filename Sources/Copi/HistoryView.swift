@@ -289,11 +289,12 @@ private struct Tile: View {
                     .clipShape(shape)
                     .overlay(shape.strokeBorder(selected ? AnyShapeStyle(.tint) : AnyShapeStyle(.clear), lineWidth: 2.5))
             } else {
-                // Files and images stand on their own; selection gets Finder's grey highlight instead of a box.
+                // Files and images stand on their own: a real preview gets a ring hugging it, a plain icon
+                // (folder, no Quick Look preview) gets Finder's grey highlight.
                 preview
-                    .padding(4)
+                    .padding(5)
                     .frame(width: 108, height: 84)
-                    .background(selected ? AnyShapeStyle(.quaternary) : AnyShapeStyle(.clear), in: shape)
+                    .background(selected && !hasPreview ? AnyShapeStyle(.quaternary) : AnyShapeStyle(.clear), in: shape)
             }
 
             Text(item.title)
@@ -314,15 +315,18 @@ private struct Tile: View {
     }
 
     private var isText: Bool { item.files == nil && item.image == nil }
+    @State private var hasPreview = false
 
     @ViewBuilder private var preview: some View {
         if let path = item.files?.first {
-            FileThumbnail(path: path)
+            FileThumbnail(path: path, selected: selected, hasPreview: $hasPreview)
         } else if let data = item.image, let img = NSImage(data: data) {
             Image(nsImage: img)
                 .resizable()
                 .scaledToFit()
                 .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
+                .selectionRing(selected)
+                .onAppear { hasPreview = true }
         } else {
             Text(item.text ?? "")
                 .font(.system(size: 10))
@@ -337,17 +341,32 @@ private struct Tile: View {
 /// Quick Look thumbnail (same as Finder); falls back to the file's icon for folders or missing files.
 private struct FileThumbnail: View {
     let path: String
+    let selected: Bool
+    @Binding var hasPreview: Bool
     @State private var thumbnail: NSImage?
 
     var body: some View {
         Image(nsImage: thumbnail ?? NSWorkspace.shared.icon(forFile: path))
             .resizable()
             .scaledToFit()
+            .selectionRing(selected && thumbnail != nil)
+            .onChange(of: thumbnail != nil) { _, loaded in hasPreview = loaded }
             .task(id: path) {
                 let request = QLThumbnailGenerator.Request(
                     fileAt: URL(fileURLWithPath: path), size: CGSize(width: 108, height: 84),
                     scale: NSScreen.main?.backingScaleFactor ?? 2, representationTypes: .thumbnail)
                 thumbnail = try? await QLThumbnailGenerator.shared.generateBestRepresentation(for: request).nsImage
             }
+    }
+}
+
+private extension View {
+    /// Accent ring just outside a preview's own bounds (it follows the fitted image, not the tile).
+    func selectionRing(_ on: Bool) -> some View {
+        overlay {
+            RoundedRectangle(cornerRadius: 6, style: .continuous)
+                .strokeBorder(on ? AnyShapeStyle(.tint) : AnyShapeStyle(.clear), lineWidth: 2.5)
+                .padding(-4)
+        }
     }
 }
