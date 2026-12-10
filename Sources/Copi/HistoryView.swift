@@ -326,7 +326,10 @@ private struct Tile: View {
     private var isText: Bool { item.files == nil && item.png == nil }
 
     @ViewBuilder private var preview: some View {
-        if let path = item.files?.first {
+        if let files = item.files, files.count > 1 {
+            FileFan(paths: Array(files.prefix(3)), selected: selected)
+                .opacity(item.isMissing ? 0.4 : 1)
+        } else if let path = item.files?.first {
             FileThumbnail(path: path, selected: selected)
                 .opacity(item.isMissing ? 0.4 : 1)
         } else if let name = item.png {
@@ -338,6 +341,28 @@ private struct Tile: View {
                 .lineLimit(6)
                 .padding(8)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        }
+    }
+}
+
+/// Several files copied at once: up to three previews fanned out, the first file on top.
+private struct FileFan: View {
+    let paths: [String]
+    let selected: Bool
+
+    /// Place in the fan, -1 (left) to 1 (right); the first file sits in the middle (or right of two).
+    private func slot(_ index: Int) -> Double {
+        paths.count == 2 ? [0.5, -0.5][index] : [0, -1, 1][index]
+    }
+
+    var body: some View {
+        ZStack {
+            ForEach(paths.indices.reversed(), id: \.self) { index in
+                FileThumbnail(path: paths[index], selected: selected)
+                    .frame(width: 50, height: 50)
+                    .rotationEffect(.degrees(slot(index) * 10), anchor: .bottom)
+                    .offset(x: slot(index) * 22)
+            }
         }
     }
 }

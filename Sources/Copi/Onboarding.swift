@@ -22,14 +22,16 @@ struct OnboardingView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var page = 0
     @State private var movingForward = true
+    @State private var pasteOn = AutoPaste.isOn && AutoPaste.isTrusted
 
     private struct Page { let art: Art; let title: K; let body: K }
-    private enum Art { case icon, tiles, find, privacy }
+    private enum Art { case icon, tiles, find, paste, privacy }
 
     private let pages = [
         Page(art: .icon, title: .onbWelcomeTitle, body: .onbWelcomeBody),
         Page(art: .tiles, title: .onbCopiesTitle, body: .onbCopiesBody),
         Page(art: .find, title: .onbFindTitle, body: .onbFindBody),
+        Page(art: .paste, title: .onbPasteTitle, body: .onbPasteBody),
         Page(art: .privacy, title: .onbPrivacyTitle, body: .onbPrivacyBody),
     ]
 
@@ -54,6 +56,10 @@ struct OnboardingView: View {
         .ignoresSafeArea()  // the background runs under the transparent title bar
         .foregroundStyle(Brand.cream)
         .tint(Brand.coral)
+        // Granting Accessibility happens in System Settings; coming back activates CoPi.
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            pasteOn = AutoPaste.isOn && AutoPaste.isTrusted
+        }
     }
 
     private var background: some View {
@@ -85,6 +91,20 @@ struct OnboardingView: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: 480)
             }
+            if page.art == .paste {
+                if pasteOn {
+                    Label(L(.onbPasteOn), systemImage: "checkmark.circle.fill")
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundStyle(Brand.coral)
+                        .frame(height: 44)
+                } else {
+                    Button(L(.onbAllowPaste)) {
+                        UserDefaults.standard.set(true, forKey: AutoPaste.defaultsKey)
+                        if AutoPaste.isTrusted { pasteOn = true } else { AutoPaste.requestPermission() }
+                    }
+                    .buttonStyle(PillButtonStyle(filled: false))
+                }
+            }
             if page.art == .privacy, clipboard.accessBlocked {
                 Button(L(.openPrivacy)) { NSWorkspace.shared.open(Clipboard.privacySettings) }
                     .buttonStyle(PillButtonStyle(filled: false))
@@ -98,6 +118,7 @@ struct OnboardingView: View {
         case .icon: Image(nsImage: NSApp.applicationIconImage).resizable().scaledToFit().frame(width: 190, height: 190)
         case .tiles: TilesArt()
         case .find: FindArt()
+        case .paste: PasteArt(on: pasteOn)
         case .privacy: PrivacyArt(warning: clipboard.accessBlocked)
         }
     }
@@ -214,6 +235,36 @@ private struct FindArt: View {
             .frame(width: filled ? 96 : 62, height: 62)
             .overlay(Image(systemName: symbol).font(.system(size: 24, weight: .semibold))
                 .foregroundStyle(filled ? Brand.graphiteBottom : Brand.cream))
+    }
+}
+
+/// ⌘ and V keys, with a coral badge once pasting is allowed.
+private struct PasteArt: View {
+    let on: Bool
+
+    var body: some View {
+        HStack(spacing: 14) {
+            key(Image(systemName: "command"))
+            key(Text(verbatim: "V"))
+        }
+        .overlay(alignment: .topTrailing) {
+            if on {
+                Circle().fill(Brand.coral).frame(width: 46, height: 46)
+                    .overlay(Image(systemName: "checkmark")
+                        .font(.system(size: 22, weight: .bold)).foregroundStyle(Brand.graphiteBottom))
+                    .overlay(Circle().strokeBorder(Brand.graphiteBottom, lineWidth: 5))
+                    .offset(x: 18, y: -18)
+            }
+        }
+    }
+
+    private func key(_ label: some View) -> some View {
+        RoundedRectangle(cornerRadius: 26, style: .continuous)
+            .fill(Brand.cream.opacity(0.12))
+            .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous)
+                .strokeBorder(Brand.cream.opacity(0.18), lineWidth: 1.5))
+            .frame(width: 120, height: 120)
+            .overlay(label.font(.system(size: 52, weight: .semibold)).foregroundStyle(Brand.cream))
     }
 }
 
