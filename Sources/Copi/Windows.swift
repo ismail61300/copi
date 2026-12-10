@@ -11,9 +11,6 @@ struct SettingsView: View {
     @AppStorage(Shortcut.defaultsKey) private var shortcutJSON = ""
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
     @AppStorage(UpdateChecker.autoKey) private var updateAuto = false
-    @AppStorage(Clipboard.soundsKey) private var sounds = true
-    @AppStorage(Clipboard.copySoundKey) private var copySound = "Tink"
-    @AppStorage(Clipboard.pasteSoundKey) private var pasteSound = "Pop"
     @AppStorage(ThemeChoice.defaultsKey) private var theme = ThemeChoice.system.rawValue
     @AppStorage(AccentChoice.defaultsKey) private var accent = AccentChoice.system.rawValue
     private let updates = UpdateChecker.shared
@@ -26,29 +23,7 @@ struct SettingsView: View {
                         try? on ? SMAppService.mainApp.register() : SMAppService.mainApp.unregister()
                         launchAtLogin = SMAppService.mainApp.status == .enabled
                     }
-            }
-
-            Section {
-                LabeledContent(L(.versionLabel)) {
-                    Text(Self.versionText).foregroundStyle(.secondary).textSelection(.enabled)
-                }
-                LabeledContent(L(.built)) {
-                    Group {
-                        if let date = Self.buildDate {
-                            Text(date, format: Date.FormatStyle(date: .abbreviated, time: .standard))
-                        } else {
-                            Text(verbatim: "?")
-                        }
-                    }
-                    .foregroundStyle(.secondary)
-                    .textSelection(.enabled)
-                }
-            }
-
-            Section {
                 LabeledContent(L(.showHide)) { ShortcutRecorder(json: $shortcutJSON) }
-            } header: {
-                Text(L(.globalShortcut))
             } footer: {
                 footer(L(.shortcutHint))
             }
@@ -56,11 +31,6 @@ struct SettingsView: View {
             Section {
                 Toggle(L(.recordCopies), isOn: Binding(get: { clipboard.isRecording },
                                                       set: { clipboard.isRecording = $0 }))
-                Toggle(L(.playSounds), isOn: $sounds)
-                if sounds {
-                    soundPicker(L(.copySound), selection: $copySound)
-                    soundPicker(L(.pasteSound), selection: $pasteSound)
-                }
                 if clipboard.accessBlocked {
                     LabeledContent {
                         Button(L(.openPrivacy)) { NSWorkspace.shared.open(Clipboard.privacySettings) }
@@ -69,19 +39,14 @@ struct SettingsView: View {
                             .foregroundStyle(.orange)
                     }
                 }
-            } header: {
-                Text(L(.history))
-            } footer: {
-                footer(L(.recordHint))
-            }
-
-            Section {
                 LabeledContent(L(.itemCount, clipboard.items.count)) {
                     Button(L(.clearHistory)) { clipboard.clear() }
                         .disabled(clipboard.items.isEmpty)
                 }
+            } header: {
+                Text(L(.history))
             } footer: {
-                footer(L(.historyHint, Clipboard.limit))
+                footer(L(.recordHint) + " " + L(.historyHint, Clipboard.limit))
             }
 
             Section {
@@ -96,7 +61,24 @@ struct SettingsView: View {
                             .disabled(updates.state == .checking || updates.state == .installing)
                     }
                 } label: {
-                    Text(updateStatus).foregroundStyle(.secondary)
+                    // Version always shows; the last check's result goes under it.
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(L(.versionLabel) + " " + Self.versionText).textSelection(.enabled)
+                        if updates.state != .idle {
+                            Text(updateStatus).font(.callout).foregroundStyle(.secondary)
+                        }
+                    }
+                }
+                LabeledContent(L(.built)) {
+                    Group {
+                        if let date = Self.buildDate {
+                            Text(date, format: Date.FormatStyle(date: .abbreviated, time: .standard))
+                        } else {
+                            Text(verbatim: "?")
+                        }
+                    }
+                    .foregroundStyle(.secondary)
+                    .textSelection(.enabled)
                 }
             } header: {
                 Text(L(.updates))
@@ -134,31 +116,12 @@ struct SettingsView: View {
 
     private var updateStatus: String {
         switch updates.state {
-        case .idle: L(.versionLabel) + " " + UpdateChecker.currentVersion
+        case .idle: ""
         case .checking: L(.updateChecking)
         case .upToDate: L(.upToDate)
         case .available(let version, _, _): L(.updateAvailable, version)
         case .installing: L(.updateInstalling)
         case .failed: L(.updateFailed)
-        }
-    }
-
-    /// Picking a sound plays it; the button next to the menu plays it again.
-    private func soundPicker(_ title: String, selection: Binding<String>) -> some View {
-        LabeledContent(title) {
-            HStack(spacing: 6) {
-                Picker(title, selection: selection) {
-                    ForEach(Clipboard.soundNames, id: \.self) { Text(verbatim: $0).tag($0) }
-                }
-                .labelsHidden()
-                .fixedSize()
-                .onChange(of: selection.wrappedValue) { _, name in Clipboard.preview(name) }
-                Button { Clipboard.preview(selection.wrappedValue) } label: {
-                    Image(systemName: "play.fill")
-                }
-                .buttonStyle(.borderless)
-                .help(L(.playSound))
-            }
         }
     }
 

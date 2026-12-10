@@ -43,12 +43,11 @@ enum K: CaseIterable {
     case clearHistory, copy, showInFinder, delete, image, text
     case options, settings, settingsTitle, language, systemLanguage, about, quit
     case help, github, reportIssue, copyAgain, closePanel
-    case launchAtLogin, versionLabel, built, globalShortcut, showHide, recordShortcut, typeShortcut, shortcutHint
+    case launchAtLogin, versionLabel, built, showHide, recordShortcut, typeShortcut, shortcutHint
     case recordCopies, recordHint, history, itemCount, historyHint
     case version, aboutBody
     case updates, updateAuto, updateCheck, updateChecking, upToDate, updateAvailable, updateInstall, updateInstalling, updateFailed, updateNote
     case accessBlocked, openPrivacy
-    case playSounds, copySound, pasteSound, playSound
     case appearance, theme, matchSystem, themeLight, themeDark, accent
     case blue, purple, pink, red, orange, yellow, green, graphite
     case onbWindow, onbWelcomeTitle, onbWelcomeBody, onbCopiesTitle, onbCopiesBody, onbFindTitle, onbFindBody
@@ -122,7 +121,6 @@ enum Strings {
         .launchAtLogin: ["Start CoPi at Login", "登录时启动 CoPi", "लॉगिन पर CoPi शुरू करें", "Abrir CoPi al iniciar sesión", "تشغيل CoPi عند تسجيل الدخول", "Lancer CoPi à la connexion", "লগইনের সময় CoPi চালু করুন", "Iniciar o CoPi ao iniciar sessão", "Запускать CoPi при входе", "Jalankan CoPi saat Masuk", "Girişte CoPi'yi Başlat"],
         .versionLabel: ["Version", "版本", "संस्करण", "Versión", "الإصدار", "Version", "সংস্করণ", "Versão", "Версия", "Versi", "Sürüm"],
         .built: ["Built", "构建时间", "बिल्ड समय", "Compilado", "وقت البناء", "Compilé", "বিল্ডের সময়", "Compilado", "Собрано", "Dibuat", "Derlenme"],
-        .globalShortcut: ["Global Shortcut", "全局快捷键", "ग्लोबल शॉर्टकट", "Atajo global", "اختصار عام", "Raccourci global", "গ্লোবাল শর্টকাট", "Atalho global", "Глобальное сочетание клавиш", "Pintasan Global", "Genel Kısayol"],
         .showHide: ["Show/Hide CoPi", "显示/隐藏 CoPi", "CoPi दिखाएँ/छिपाएँ", "Mostrar/ocultar CoPi", "إظهار/إخفاء CoPi", "Afficher/masquer CoPi", "CoPi দেখান/লুকান", "Mostrar/ocultar CoPi", "Показать/скрыть CoPi", "Tampilkan/Sembunyikan CoPi", "CoPi'yi Göster/Gizle"],
         .recordShortcut: ["Click to record shortcut", "点按以录制快捷键", "शॉर्टकट रिकॉर्ड करने के लिए क्लिक करें", "Haz clic para grabar un atajo", "انقر لتسجيل اختصار", "Cliquez pour enregistrer un raccourci", "শর্টকাট রেকর্ড করতে ক্লিক করুন", "Clique para gravar um atalho", "Нажмите, чтобы записать сочетание", "Klik untuk merekam pintasan", "Kısayol kaydetmek için tıkla"],
         .typeShortcut: ["Type shortcut…", "请按下快捷键…", "शॉर्टकट दबाएँ…", "Pulsa el atajo…", "اضغط الاختصار…", "Tapez le raccourci…", "শর্টকাট চাপুন…", "Pressione o atalho…", "Нажмите сочетание…", "Tekan pintasan…", "Kısayola bas…"],
@@ -165,10 +163,6 @@ enum Strings {
         .onbNext: ["Continue", "继续", "जारी रखें", "Continuar", "متابعة", "Continuer", "চালিয়ে যান", "Continuar", "Продолжить", "Lanjutkan", "Devam"],
         .onbBack: ["Back", "返回", "वापस", "Atrás", "رجوع", "Retour", "পেছনে", "Voltar", "Назад", "Kembali", "Geri"],
         .onbDone: ["Get started", "开始使用", "शुरू करें", "Empezar", "ابدأ", "Commencer", "শুরু করুন", "Começar", "Начать", "Mulai", "Başla"],
-        .playSounds: ["Play Copy and Paste Sounds", "播放拷贝和粘贴声音", "कॉपी और पेस्ट की आवाज़ चलाएँ", "Reproducir sonidos al copiar y pegar", "تشغيل أصوات النسخ واللصق", "Sons de copie et de collage", "কপি ও পেস্টের শব্দ চালান", "Tocar sons ao copiar e colar", "Звуки копирования и вставки", "Putar Suara Salin dan Tempel", "Kopyalama ve Yapıştırma Sesleri"],
-        .copySound: ["Copy sound", "拷贝声音", "कॉपी की आवाज़", "Sonido al copiar", "صوت النسخ", "Son de copie", "কপির শব্দ", "Som ao copiar", "Звук копирования", "Suara salin", "Kopyalama sesi"],
-        .pasteSound: ["Paste sound", "粘贴声音", "पेस्ट की आवाज़", "Sonido al pegar", "صوت اللصق", "Son de collage", "পেস্টের শব্দ", "Som ao colar", "Звук вставки", "Suara tempel", "Yapıştırma sesi"],
-        .playSound: ["Play", "播放", "चलाएँ", "Reproducir", "تشغيل", "Écouter", "চালান", "Reproduzir", "Воспроизвести", "Putar", "Çal"],
         .recordCopies: ["Save Copied Items", "保存拷贝的内容", "कॉपी की गई चीज़ें सहेजें", "Guardar lo copiado", "حفظ العناصر المنسوخة", "Enregistrer les éléments copiés", "কপি করা আইটেম সংরক্ষণ করুন", "Salvar itens copiados", "Сохранять скопированное", "Simpan Item yang Disalin", "Kopyalananları Kaydet"],
         .recordHint: [
             "Turn off to stop adding new copies to the history.",
