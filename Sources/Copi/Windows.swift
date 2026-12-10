@@ -50,7 +50,7 @@ struct SettingsView: View {
                 Toggle(isOn: Binding(get: { clipboard.isRecording }, set: { clipboard.isRecording = $0 })) {
                     HStack(spacing: 6) {
                         Text(L(.recordCopies))
-                        InfoButton(text: [L(.recordHint), L(.ignoredHint), L(.historyHint, historyLimit),
+                        InfoButton(text: [L(.recordHint), L(.ignoredHint), L(.historyHint),
                                           L(.pinnedHint)].joined(separator: "\n\n"))
                     }
                 }

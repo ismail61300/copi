@@ -7,7 +7,10 @@ images and files) and lets you copy it again with one click. No account, no trac
 
 - Menu bar panel with a grid of recent copies: Quick Look previews for files and images, a name under each.
 - Search, arrow-key navigation, Return to copy again, ⌘⌫ to delete, Esc to close.
-- Global show/hide shortcut (Settings → Global Shortcut).
+- Optional paste after choosing: the item goes straight into the app you were using (needs Accessibility
+  permission).
+- Text keeps its formatting (RTF, HTML); several files copied at once show as a fan of previews.
+- Pin items to keep them on top. Global show/hide shortcut (Settings).
 - Keeps up to 200 items by default (50–1000 in Settings; pinned items stay on top and outside the
   limit). Passwords from password managers (concealed or transient pasteboard types) are never saved,
   nor are copies made in apps you ignore.
@@ -22,7 +25,8 @@ CoPi to Applications. Releases are signed with a Developer ID certificate and no
 
 ## Privacy
 
-History is stored only on your Mac, in `~/Library/Application Support/Copi/history.json`. Its only network
+History is stored only on your Mac, in `~/Library/Application Support/Copi/` (`history.json`, with images
+and formatting in `blobs/`), readable only by your user account. Its only network
 request is the optional update check (Settings → Updates): one HTTPS call to the GitHub releases API, when you
 press *Check Now* or, if you turned it on, once a day. An update is installed only when you press *Install and
 Restart*, and only if it is signed by the same developer.
