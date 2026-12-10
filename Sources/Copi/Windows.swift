@@ -17,7 +17,7 @@ struct SettingsView: View {
     @State private var pasteAllowed = AutoPaste.isTrusted
     @State private var ignoredApps = Clipboard.ignoredApps
     @AppStorage(Clipboard.savePasswordsKey) private var savePasswords = true
-    @State private var showHistoryInfo = false
+    @AppStorage(Clipboard.limitKey) private var historyLimit = 200
     private let updates = UpdateChecker.shared
 
     var body: some View {
@@ -28,8 +28,14 @@ struct SettingsView: View {
                         try? on ? SMAppService.mainApp.register() : SMAppService.mainApp.unregister()
                         launchAtLogin = SMAppService.mainApp.status == .enabled
                     }
-                LabeledContent(L(.showHide)) { ShortcutRecorder(json: $shortcutJSON) }
-                Toggle(L(.autoPaste), isOn: $autoPaste)
+                LabeledContent {
+                    ShortcutRecorder(json: $shortcutJSON)
+                } label: {
+                    HStack(spacing: 6) { Text(L(.showHide)); InfoButton(text: L(.shortcutHint)) }
+                }
+                Toggle(isOn: $autoPaste) {
+                    HStack(spacing: 6) { Text(L(.autoPaste)); InfoButton(text: L(.autoPasteHint)) }
+                }
                     .onChange(of: autoPaste) { _, on in if on && !AutoPaste.isTrusted { AutoPaste.requestPermission() } }
                 if autoPaste && !pasteAllowed {
                     LabeledContent {
@@ -39,25 +45,14 @@ struct SettingsView: View {
                             .foregroundStyle(.orange)
                     }
                 }
-            } footer: {
-                footer(L(.shortcutHint) + " " + L(.autoPasteHint))
             }
 
             Section {
                 Toggle(isOn: Binding(get: { clipboard.isRecording }, set: { clipboard.isRecording = $0 })) {
                     HStack(spacing: 6) {
                         Text(L(.recordCopies))
-                        Button { showHistoryInfo.toggle() } label: { Image(systemName: "info.circle") }
-                            .buttonStyle(.borderless)
-                            .foregroundStyle(.secondary)
-                            .popover(isPresented: $showHistoryInfo, arrowEdge: .bottom) {
-                                Text([L(.recordHint), L(.ignoredHint), L(.historyHint, Clipboard.limit),
-                                      L(.pinnedHint), L(.passwordsHint)].joined(separator: "\n\n"))
-                                    .font(.callout)
-                                    .fixedSize(horizontal: false, vertical: true)
-                                    .frame(width: 280, alignment: .leading)
-                                    .padding(14)
-                            }
+                        InfoButton(text: [L(.recordHint), L(.ignoredHint), L(.historyHint, historyLimit),
+                                          L(.pinnedHint), L(.passwordsHint)].joined(separator: "\n\n"))
                     }
                 }
                 Toggle(L(.savePasswords), isOn: $savePasswords)
@@ -90,6 +85,10 @@ struct SettingsView: View {
                         .fixedSize()
                     }
                 }
+                Picker(L(.keepUpTo), selection: $historyLimit) {
+                    ForEach(Clipboard.limitChoices, id: \.self) { Text($0, format: .number).tag($0) }
+                }
+                .onChange(of: historyLimit) { _, _ in clipboard.applyLimit() }
                 LabeledContent(L(.itemCount, clipboard.items.count)) {
                     Button(L(.clearHistory)) { clipboard.clear() }
                         .disabled(!clipboard.items.contains { !$0.isPinned })
@@ -195,6 +194,25 @@ struct SettingsView: View {
     private static var versionText: String {
         let info = Bundle.main.infoDictionary
         return "\(info?["CFBundleShortVersionString"] as? String ?? "?") (\(info?["CFBundleVersion"] as? String ?? "?"))"
+    }
+}
+
+/// ⓘ next to a setting; its explanation opens in a popover instead of a section footer.
+private struct InfoButton: View {
+    let text: String
+    @State private var shown = false
+
+    var body: some View {
+        Button { shown.toggle() } label: { Image(systemName: "info.circle") }
+            .buttonStyle(.borderless)
+            .foregroundStyle(.secondary)
+            .popover(isPresented: $shown, arrowEdge: .bottom) {
+                Text(text)
+                    .font(.callout)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(width: 280, alignment: .leading)
+                    .padding(14)
+            }
     }
 }
 

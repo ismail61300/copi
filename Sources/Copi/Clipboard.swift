@@ -45,7 +45,13 @@ struct Item: Codable, Identifiable, Equatable {
 
 @MainActor @Observable
 final class Clipboard {
-    nonisolated static let limit = 200
+    nonisolated static let limitKey = "historyLimit"
+    nonisolated static let limitChoices = [50, 100, 200, 500, 1000]
+    /// How many unpinned items are kept (Settings → History).
+    nonisolated static var limit: Int {
+        let value = UserDefaults.standard.integer(forKey: limitKey)
+        return value > 0 ? value : 200
+    }
     /// Bigger copies are skipped so one huge text or image can't bloat memory and history.json.
     nonisolated static let maxBytes = 10 * 1024 * 1024
     /// nspasteboard.org markers and the private ones text expanders use for throwaway data; never saved.
@@ -213,6 +219,14 @@ final class Clipboard {
         save()
     }
 
+    /// After the limit changes: drop what no longer fits.
+    func applyLimit() {
+        let trimmed = Self.ordered(items)
+        guard trimmed.count != items.count else { return }
+        items = trimmed
+        save()
+    }
+
     func togglePin(_ item: Item) {
         guard let i = items.firstIndex(where: { $0.id == item.id }) else { return }
         items[i].pinned = items[i].isPinned ? nil : true
@@ -240,34 +254,35 @@ final class Clipboard {
 
     /// New item goes on top; an existing copy of the same content moves up instead of duplicating
     /// (and stays pinned if it was).
-    nonisolated static func inserting(_ item: Item, into items: [Item]) -> [Item] {
+    nonisolated static func inserting(_ item: Item, into items: [Item], limit: Int = limit) -> [Item] {
         var top = item
         top.date = Date()
         if items.contains(where: { $0.sameContent(as: item) && $0.isPinned }) { top.pinned = true }
-        return ordered([top] + items.filter { !$0.sameContent(as: item) })
+        return ordered([top] + items.filter { !$0.sameContent(as: item) }, limit: limit)
     }
 
     /// Pinned items first; the rest, newest first, capped at `limit`. Order within each group is kept.
-    nonisolated static func ordered(_ items: [Item]) -> [Item] {
+    nonisolated static func ordered(_ items: [Item], limit: Int = limit) -> [Item] {
         items.filter(\.isPinned) + items.filter { !$0.isPinned }.prefix(limit)
     }
 
     nonisolated static func selfCheck() {
+        let limit = 20
         var list: [Item] = []
-        list = inserting(Item(text: "a"), into: list)
-        list = inserting(Item(text: "b"), into: list)
-        list = inserting(Item(text: "a"), into: list)
+        list = inserting(Item(text: "a"), into: list, limit: limit)
+        list = inserting(Item(text: "b"), into: list, limit: limit)
+        list = inserting(Item(text: "a"), into: list, limit: limit)
         precondition(list.map(\.text) == ["a", "b"], "dedupe should move 'a' to top")
-        for i in 0..<(limit + 10) { list = inserting(Item(text: "\(i)"), into: list) }
+        for i in 0..<(limit + 10) { list = inserting(Item(text: "\(i)"), into: list, limit: limit) }
         precondition(list.count == limit, "history should be capped at \(limit)")
         precondition(list.first?.text == "\(limit + 9)", "newest should be first")
         var pinned = Item(text: "p")
         pinned.pinned = true
-        list = ordered(list + [pinned])
+        list = ordered(list + [pinned], limit: limit)
         precondition(list.first?.text == "p" && list.count == limit + 1, "pinned on top, outside the limit")
-        list = inserting(Item(text: "p"), into: list)
+        list = inserting(Item(text: "p"), into: list, limit: limit)
         precondition(list.first?.isPinned == true && list.filter { $0.text == "p" }.count == 1, "recopy keeps pin")
-        list = inserting(Item(text: "new"), into: list)
+        list = inserting(Item(text: "new"), into: list, limit: limit)
         precondition(list[0].text == "p" && list[1].text == "new" && list.count == limit + 1, "new goes under pins")
         print("self-check OK")
     }

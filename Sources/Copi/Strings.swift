@@ -55,12 +55,13 @@ enum K: CaseIterable {
     case autoPaste, autoPasteHint, accessibilityOff, openAccessibility, missingFile, pin, unpin, pinnedHint
     case ignoredApps, ignoredHint, addApp, removeApp, noApps, edit
     case onbPasteTitle, onbPasteBody, onbAllowPaste, onbPasteOn
-    case savePasswords, passwordsHint
+    case savePasswords, passwordsHint, keepUpTo
 }
 
 enum Strings {
     // Values in Lang.allCases order: en, zh, hi, es, ar, fr, bn, pt, ru, id, tr
     static let table: [K: [String]] = [
+        .keepUpTo: ["Keep Up To", "最多保留", "अधिकतम रखें", "Conservar hasta", "الاحتفاظ بما يصل إلى", "Conserver jusqu'à", "সর্বোচ্চ রাখুন", "Manter até", "Хранить до", "Simpan Hingga", "En Fazla Sakla"],
         .savePasswords: ["Save Passwords", "保存密码", "पासवर्ड सहेजें", "Guardar contraseñas", "حفظ كلمات السر", "Enregistrer les mots de passe", "পাসওয়ার্ড সংরক্ষণ করুন", "Salvar senhas", "Сохранять пароли", "Simpan Kata Sandi", "Parolaları Kaydet"],
         .passwordsHint: ["Passwords copied from password managers are saved too; turn off Save Passwords to keep them out.", "从密码管理器拷贝的密码也会被保存；关闭“保存密码”即可排除它们。", "पासवर्ड मैनेजर से कॉपी किए गए पासवर्ड भी सहेजे जाते हैं; उन्हें बाहर रखने के लिए “पासवर्ड सहेजें” बंद करें।", "También se guardan las contraseñas copiadas de gestores de contraseñas; desactiva Guardar contraseñas para excluirlas.", "تُحفظ أيضًا كلمات السر المنسوخة من مديري كلمات السر؛ أوقف «حفظ كلمات السر» لاستبعادها.", "Les mots de passe copiés depuis un gestionnaire sont aussi enregistrés ; désactivez Enregistrer les mots de passe pour les exclure.", "পাসওয়ার্ড ম্যানেজার থেকে কপি করা পাসওয়ার্ডও সংরক্ষণ হয়; বাদ দিতে “পাসওয়ার্ড সংরক্ষণ করুন” বন্ধ করুন।", "Senhas copiadas de gerenciadores de senhas também são salvas; desative Salvar senhas para excluí-las.", "Пароли, скопированные из менеджеров паролей, тоже сохраняются; выключите «Сохранять пароли», чтобы исключить их.", "Kata sandi yang disalin dari pengelola kata sandi juga disimpan; matikan Simpan Kata Sandi untuk mengecualikannya.", "Parola yöneticilerinden kopyalanan parolalar da kaydedilir; hariç tutmak için Parolaları Kaydet'i kapat."],
         .onbPasteTitle: ["Paste in One Step", "一步粘贴", "एक कदम में पेस्ट", "Pega en un paso", "الصق بخطوة واحدة", "Collez en une étape", "এক ধাপে পেস্ট", "Cole em um passo", "Вставка в один шаг", "Tempel dalam Satu Langkah", "Tek Adımda Yapıştır"],
