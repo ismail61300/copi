@@ -69,17 +69,6 @@ struct SettingsView: View {
                         }
                     }
                 }
-                LabeledContent(L(.built)) {
-                    Group {
-                        if let date = Self.buildDate {
-                            Text(date, format: Date.FormatStyle(date: .abbreviated, time: .standard))
-                        } else {
-                            Text(verbatim: "?")
-                        }
-                    }
-                    .foregroundStyle(.secondary)
-                    .textSelection(.enabled)
-                }
             } header: {
                 Text(L(.updates))
             } footer: {
@@ -137,13 +126,6 @@ struct SettingsView: View {
     private static var versionText: String {
         let info = Bundle.main.infoDictionary
         return "\(info?["CFBundleShortVersionString"] as? String ?? "?") (\(info?["CFBundleVersion"] as? String ?? "?"))"
-    }
-
-    /// When this binary was linked: tells a fresh build from an old one at a glance.
-    private static var buildDate: Date? {
-        Bundle.main.executableURL.flatMap {
-            (try? $0.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
-        }
     }
 }
 

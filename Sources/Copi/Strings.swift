@@ -43,7 +43,7 @@ enum K: CaseIterable {
     case clearHistory, copy, showInFinder, delete, image, text
     case options, settings, settingsTitle, language, systemLanguage, about, quit
     case help, github, reportIssue, copyAgain, closePanel
-    case launchAtLogin, versionLabel, built, showHide, recordShortcut, typeShortcut, shortcutHint
+    case launchAtLogin, versionLabel, showHide, recordShortcut, typeShortcut, shortcutHint
     case recordCopies, recordHint, history, itemCount, historyHint
     case version, aboutBody
     case updates, updateAuto, updateCheck, updateChecking, upToDate, updateAvailable, updateInstall, updateInstalling, updateFailed, updateNote
@@ -120,7 +120,6 @@ enum Strings {
         .closePanel: ["Close Panel", "关闭面板", "पैनल बंद करें", "Cerrar panel", "إغلاق اللوحة", "Fermer le panneau", "প্যানেল বন্ধ করুন", "Fechar painel", "Закрыть панель", "Tutup Panel", "Paneli Kapat"],
         .launchAtLogin: ["Start CoPi at Login", "登录时启动 CoPi", "लॉगिन पर CoPi शुरू करें", "Abrir CoPi al iniciar sesión", "تشغيل CoPi عند تسجيل الدخول", "Lancer CoPi à la connexion", "লগইনের সময় CoPi চালু করুন", "Iniciar o CoPi ao iniciar sessão", "Запускать CoPi при входе", "Jalankan CoPi saat Masuk", "Girişte CoPi'yi Başlat"],
         .versionLabel: ["Version", "版本", "संस्करण", "Versión", "الإصدار", "Version", "সংস্করণ", "Versão", "Версия", "Versi", "Sürüm"],
-        .built: ["Built", "构建时间", "बिल्ड समय", "Compilado", "وقت البناء", "Compilé", "বিল্ডের সময়", "Compilado", "Собрано", "Dibuat", "Derlenme"],
         .showHide: ["Show/Hide CoPi", "显示/隐藏 CoPi", "CoPi दिखाएँ/छिपाएँ", "Mostrar/ocultar CoPi", "إظهار/إخفاء CoPi", "Afficher/masquer CoPi", "CoPi দেখান/লুকান", "Mostrar/ocultar CoPi", "Показать/скрыть CoPi", "Tampilkan/Sembunyikan CoPi", "CoPi'yi Göster/Gizle"],
         .recordShortcut: ["Click to record shortcut", "点按以录制快捷键", "शॉर्टकट रिकॉर्ड करने के लिए क्लिक करें", "Haz clic para grabar un atajo", "انقر لتسجيل اختصار", "Cliquez pour enregistrer un raccourci", "শর্টকাট রেকর্ড করতে ক্লিক করুন", "Clique para gravar um atalho", "Нажмите, чтобы записать сочетание", "Klik untuk merekam pintasan", "Kısayol kaydetmek için tıkla"],
         .typeShortcut: ["Type shortcut…", "请按下快捷键…", "शॉर्टकट दबाएँ…", "Pulsa el atajo…", "اضغط الاختصار…", "Tapez le raccourci…", "শর্টকাট চাপুন…", "Pressione o atalho…", "Нажмите сочетание…", "Tekan pintasan…", "Kısayola bas…"],
