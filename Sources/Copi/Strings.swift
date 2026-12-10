@@ -48,6 +48,8 @@ enum K: CaseIterable {
     case version, aboutBody
     case updates, updateAuto, updateCheck, updateChecking, upToDate, updateAvailable, updateInstall, updateInstalling, updateFailed, updateNote
     case accessBlocked, openPrivacy
+    case appearance, theme, matchSystem, themeLight, themeDark, accent
+    case blue, purple, pink, red, orange, yellow, green, graphite
 }
 
 enum Strings {
@@ -134,6 +136,20 @@ enum Strings {
         .updateNote: ["Contacts github.com only when you check. Nothing else is sent.", "仅在检查时连接 github.com，不会发送其他任何内容。", "केवल जाँच करने पर github.com से संपर्क होता है। और कुछ नहीं भेजा जाता।", "Solo se conecta a github.com cuando buscas. No se envía nada más.", "يتصل بـ github.com فقط عند التحقق. لا يُرسل أي شيء آخر.", "Se connecte à github.com uniquement lors d'une recherche. Rien d'autre n'est envoyé.", "শুধু যাচাই করার সময় github.com-এ যোগাযোগ করে। অন্য কিছু পাঠানো হয় না।", "Conecta-se ao github.com apenas quando você verifica. Nada mais é enviado.", "Обращается к github.com только при проверке. Больше ничего не отправляется.", "Hanya menghubungi github.com saat Anda memeriksa. Tidak ada hal lain yang dikirim.", "Yalnızca kontrol ettiğinde github.com'a bağlanır. Başka hiçbir şey gönderilmez."],
         .accessBlocked: ["macOS is limiting CoPi's clipboard access. Allow it in Privacy & Security → Paste from Other Apps.", "macOS 正在限制 CoPi 访问剪贴板。请在“隐私与安全性”→“从其他 App 粘贴”中允许。", "macOS CoPi की क्लिपबोर्ड पहुँच सीमित कर रहा है। गोपनीयता और सुरक्षा → अन्य ऐप्स से पेस्ट करें में इसकी अनुमति दें।", "macOS está limitando el acceso de CoPi al portapapeles. Permítelo en Privacidad y seguridad → Pegar desde otras apps.", "يقيّد macOS وصول CoPi إلى الحافظة. اسمح به في الخصوصية والأمن ← اللصق من التطبيقات الأخرى.", "macOS limite l'accès de CoPi au presse-papiers. Autorisez-le dans Confidentialité et sécurité → Coller depuis d'autres apps.", "macOS CoPi-এর ক্লিপবোর্ড অ্যাক্সেস সীমিত করছে। গোপনীয়তা ও নিরাপত্তা → অন্য অ্যাপ থেকে পেস্ট-এ অনুমতি দিন।", "O macOS está limitando o acesso do CoPi à área de transferência. Permita em Privacidade e Segurança → Colar de outros apps.", "macOS ограничивает доступ CoPi к буферу обмена. Разрешите его в разделе «Конфиденциальность и безопасность» → «Вставка из других приложений».", "macOS membatasi akses papan klip CoPi. Izinkan di Privasi & Keamanan → Tempel dari App Lain.", "macOS, CoPi'nin panoya erişimini kısıtlıyor. Gizlilik ve Güvenlik → Diğer Uygulamalardan Yapıştır bölümünden izin ver."],
         .openPrivacy: ["Open Privacy Settings", "打开隐私设置", "गोपनीयता सेटिंग्स खोलें", "Abrir ajustes de privacidad", "فتح إعدادات الخصوصية", "Ouvrir les réglages de confidentialité", "গোপনীয়তা সেটিংস খুলুন", "Abrir ajustes de privacidade", "Открыть настройки конфиденциальности", "Buka Pengaturan Privasi", "Gizlilik Ayarlarını Aç"],
+        .appearance: ["Appearance", "外观", "दिखावट", "Apariencia", "المظهر", "Apparence", "চেহারা", "Aparência", "Оформление", "Tampilan", "Görünüm"],
+        .theme: ["Theme", "主题", "थीम", "Tema", "السمة", "Thème", "থিম", "Tema", "Тема", "Tema", "Tema"],
+        .matchSystem: ["Match System", "跟随系统", "सिस्टम के अनुसार", "Igual que el sistema", "مطابقة النظام", "Suivre le système", "সিস্টেম অনুযায়ী", "Igual ao sistema", "Как в системе", "Ikuti Sistem", "Sistemi Takip Et"],
+        .themeLight: ["Light", "浅色", "हल्का", "Claro", "فاتح", "Clair", "হালকা", "Claro", "Светлая", "Terang", "Açık"],
+        .themeDark: ["Dark", "深色", "गहरा", "Oscuro", "داكن", "Sombre", "গাঢ়", "Escuro", "Тёмная", "Gelap", "Koyu"],
+        .accent: ["Accent color:", "强调色：", "एक्सेंट रंग:", "Color de énfasis:", "لون التمييز:", "Couleur d’accentuation :", "অ্যাকসেন্ট রং:", "Cor de destaque:", "Цвет акцента:", "Warna aksen:", "Vurgu rengi:"],
+        .blue: ["Blue", "蓝色", "नीला", "Azul", "أزرق", "Bleu", "নীল", "Azul", "Синий", "Biru", "Mavi"],
+        .purple: ["Purple", "紫色", "बैंगनी", "Morado", "بنفسجي", "Violet", "বেগুনি", "Roxo", "Фиолетовый", "Ungu", "Mor"],
+        .pink: ["Pink", "粉色", "गुलाबी", "Rosa", "وردي", "Rose", "গোলাপি", "Rosa", "Розовый", "Merah Muda", "Pembe"],
+        .red: ["Red", "红色", "लाल", "Rojo", "أحمر", "Rouge", "লাল", "Vermelho", "Красный", "Merah", "Kırmızı"],
+        .orange: ["Orange", "橙色", "नारंगी", "Naranja", "برتقالي", "Orange", "কমলা", "Laranja", "Оранжевый", "Oranye", "Turuncu"],
+        .yellow: ["Yellow", "黄色", "पीला", "Amarillo", "أصفر", "Jaune", "হলুদ", "Amarelo", "Жёлтый", "Kuning", "Sarı"],
+        .green: ["Green", "绿色", "हरा", "Verde", "أخضر", "Vert", "সবুজ", "Verde", "Зелёный", "Hijau", "Yeşil"],
+        .graphite: ["Graphite", "石墨色", "ग्रेफ़ाइट", "Grafito", "رمادي غرافيت", "Graphite", "গ্রাফাইট", "Grafite", "Графитовый", "Grafit", "Grafit"],
         .recordCopies: ["Save Copied Items", "保存拷贝的内容", "कॉपी की गई चीज़ें सहेजें", "Guardar lo copiado", "حفظ العناصر المنسوخة", "Enregistrer les éléments copiés", "কপি করা আইটেম সংরক্ষণ করুন", "Salvar itens copiados", "Сохранять скопированное", "Simpan Item yang Disalin", "Kopyalananları Kaydet"],
         .recordHint: [
             "Turn off to stop adding new copies to the history.",
@@ -224,5 +240,6 @@ struct Localized<Content: View>: View {
         content
             .environment(\.locale, L.lang.locale)
             .environment(\.layoutDirection, L.lang.isRTL ? .rightToLeft : .leftToRight)
+            .modifier(AccentTint())
     }
 }

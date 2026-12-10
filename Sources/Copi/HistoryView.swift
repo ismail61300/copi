@@ -279,7 +279,7 @@ private struct Tile: View {
                     .frame(width: 108, height: 84)
                     .background(Color.primary.opacity(0.06), in: shape)
                     .clipShape(shape)
-                    .overlay(shape.strokeBorder(selected ? Color.accentColor : .clear, lineWidth: 2.5))
+                    .overlay(shape.strokeBorder(selected ? AnyShapeStyle(.tint) : AnyShapeStyle(.clear), lineWidth: 2.5))
             } else {
                 // Files and images stand on their own; selection gets Finder's grey highlight instead of a box.
                 preview
@@ -295,7 +295,7 @@ private struct Tile: View {
                 .padding(.horizontal, 6)
                 .padding(.vertical, 1)
                 .foregroundStyle(selected ? .white : .primary)
-                .background(selected ? Color.accentColor : .clear, in: Capsule())
+                .background(selected ? AnyShapeStyle(.tint) : AnyShapeStyle(.clear), in: Capsule())
                 .frame(maxWidth: 108)
 
             Text(item.date, format: .relative(presentation: .named))

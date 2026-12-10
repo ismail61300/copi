@@ -10,6 +10,12 @@ struct CopiApp: App {
             Strings.selfCheck()
             precondition(UpdateChecker.isNewer("0.2.0", than: "0.1.9") && UpdateChecker.isNewer("v1.10", than: "1.9"))
             precondition(!UpdateChecker.isNewer("0.1.0", than: "0.1") && !UpdateChecker.isNewer("1.0-beta", than: "0.1"))
+            func due(_ optedIn: Bool, _ atLaunch: Bool, hoursAgo: Double) -> Bool {
+                UpdateChecker.shouldCheck(optedIn: optedIn, atLaunch: atLaunch, lastSuccess: 1_000_000,
+                                          now: 1_000_000 + hoursAgo * 3600)
+            }
+            precondition(due(true, true, hoursAgo: 1) && !due(true, false, hoursAgo: 23))
+            precondition(due(true, false, hoursAgo: 24) && !due(false, true, hoursAgo: 48))
             exit(0)
         }
     }
@@ -26,6 +32,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let clipboard = Clipboard()
     private var statusItem: NSStatusItem?
     private var windows: [AppWindow: NSWindow] = [:]
+    private var appliedTheme: ThemeChoice?
     private lazy var panel = Panel(rootView: AnyView(Localized {
         HistoryView(clipboard: clipboard) { [weak self] in self?.show($0) }
     }
@@ -42,13 +49,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         item.button?.action = #selector(togglePanel)
         statusItem = item
 
-        Task { await UpdateChecker.shared.checkIfDue() }
+        Task { await UpdateChecker.shared.runAutomaticChecks() }
         HotKey.shared.action = { [weak self] in self?.togglePanel() }
-        HotKey.shared.set(Shortcut.load())
-        // The recorder in Settings writes the shortcut to UserDefaults; re-register when it changes.
+        applyPreferences()
+        // Settings writes to UserDefaults; apply what needs an AppKit side effect when it changes.
         NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil,
-                                               queue: .main) { _ in
-            MainActor.assumeIsolated { HotKey.shared.set(Shortcut.load()) }
+                                               queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.applyPreferences() }
+        }
+    }
+
+    /// Idempotent and cheap: HotKey.set skips an unchanged shortcut.
+    private func applyPreferences() {
+        HotKey.shared.set(Shortcut.load())
+        let theme = ThemeChoice.current
+        if theme != appliedTheme {
+            appliedTheme = theme
+            NSApp.appearance = theme.nsAppearance
         }
     }
 

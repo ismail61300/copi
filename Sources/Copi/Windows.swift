@@ -11,6 +11,8 @@ struct SettingsView: View {
     @AppStorage(Shortcut.defaultsKey) private var shortcutJSON = ""
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
     @AppStorage(UpdateChecker.autoKey) private var updateAuto = false
+    @AppStorage(ThemeChoice.defaultsKey) private var theme = ThemeChoice.system.rawValue
+    @AppStorage(AccentChoice.defaultsKey) private var accent = AccentChoice.system.rawValue
     private let updates = UpdateChecker.shared
 
     var body: some View {
@@ -76,6 +78,7 @@ struct SettingsView: View {
 
             Section {
                 Toggle(L(.updateAuto), isOn: $updateAuto)
+                    .onChange(of: updateAuto) { _, on in if on { Task { await updates.check() } } }
                 LabeledContent {
                     switch updates.state {
                     case .available:
@@ -91,6 +94,26 @@ struct SettingsView: View {
                 Text(L(.updates))
             } footer: {
                 footer(L(.updateNote))
+            }
+
+            Section(L(.appearance)) {
+                Picker(L(.theme), selection: $theme) {
+                    ForEach(ThemeChoice.allCases) { choice in
+                        Label(L(choice.title), systemImage: choice.symbol).tag(choice.rawValue)
+                    }
+                }
+                .pickerStyle(.inline)
+
+                Picker(L(.accent), selection: $accent) {
+                    ForEach(AccentChoice.allCases) { choice in
+                        Label {
+                            Text(L(choice.title))
+                        } icon: {
+                            Image(systemName: "circle.fill").foregroundStyle(choice.color ?? .accentColor)
+                        }
+                        .tag(choice.rawValue)
+                    }
+                }
             }
         }
         .formStyle(.grouped)
