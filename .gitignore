@@ -1,0 +1,5 @@
+.build/
+CoPi.app
+.DS_Store
+.swiftpm/
+CLAUDE.md
