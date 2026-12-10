@@ -355,21 +355,29 @@ private struct FileThumbnail: View {
 }
 
 private extension View {
-    /// Accent outline that follows the preview's own silhouette (its opaque pixels: a folder's tab, an
-    /// icon's rounded corners, a screenshot's straight edges) and starts exactly where the preview ends.
-    /// Drawn as the preview's shape filled with the tint and nudged out in 16 directions behind it.
-    /// Apply before `.task` and other side effects: the view is copied into each mask.
+    /// Accent outline that follows the preview's own silhouette (a folder's tab, an icon's rounded corners,
+    /// a screenshot's straight edges) and starts exactly where the preview ends. The silhouette is the
+    /// preview's pixels at least half opaque, so soft drop shadows (folder icons) don't thicken it; it's
+    /// stamped 16 times around a circle of `width` and used as a mask for the tint, behind the preview.
+    /// Apply before `.task` and other side effects: the view is copied into the mask.
     @ViewBuilder func selectionRing(_ on: Bool, width: CGFloat = 2) -> some View {
         if on {
             background {
-                ZStack {
-                    ForEach(0..<16, id: \.self) { step in
-                        let angle = Double(step) / 16 * 2 * .pi
-                        Rectangle().fill(.tint)
-                            .mask { self }
-                            .offset(x: cos(angle) * width, y: sin(angle) * width)
+                Rectangle().fill(.tint)
+                    .mask {
+                        Canvas { context, size in
+                            context.addFilter(.alphaThreshold(min: 0.5))
+                            guard let shape = context.resolveSymbol(id: 0) else { return }
+                            for step in 0..<16 {
+                                let angle = Double(step) / 16 * 2 * .pi
+                                context.draw(shape, at: CGPoint(x: size.width / 2 + cos(angle) * width,
+                                                                y: size.height / 2 + sin(angle) * width))
+                            }
+                        } symbols: {
+                            self.padding(width).tag(0)  // same size as the preview inside the larger canvas
+                        }
                     }
-                }
+                    .padding(-width)
             }
         } else {
             self
