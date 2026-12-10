@@ -28,7 +28,7 @@ rm -rf dist && mkdir -p dist "$WORK/dmg"
 cp -R "$APP" "$WORK/dmg/"
 ln -s /Applications "$WORK/dmg/Applications"
 # Lay out the window in Finder (stored in the volume's .DS_Store): big icons, CoPi left,
-# Applications right, a small window centred on a 1440×932 screen.
+# Applications right, a small window centred on a 1710×1107 screen.
 hdiutil create -volname CoPi -srcfolder "$WORK/dmg" -ov -format UDRW "$WORK/rw.dmg" >/dev/null
 VOLUME=$(hdiutil attach -readwrite -noverify -noautoopen "$WORK/rw.dmg" | sed -n 's|.*\(/Volumes/.*\)$|\1|p' | head -1)
 osascript <<APPLESCRIPT
