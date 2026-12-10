@@ -287,7 +287,7 @@ private struct Tile: View {
                     .frame(width: 108, height: 84)
                     .background(Color.primary.opacity(0.06), in: shape)
                     .clipShape(shape)
-                    .overlay(shape.strokeBorder(selected ? AnyShapeStyle(.tint) : AnyShapeStyle(.clear), lineWidth: 2.5))
+                    .overlay(shape.strokeBorder(selected ? AnyShapeStyle(.tint) : AnyShapeStyle(.clear), lineWidth: 2))
             } else {
                 // Files, folders and images stand on their own; selection is a ring hugging the preview or icon.
                 preview
@@ -359,7 +359,7 @@ private extension View {
     /// icon's rounded corners, a screenshot's straight edges) and starts exactly where the preview ends.
     /// Drawn as the preview's shape filled with the tint and nudged out in 16 directions behind it.
     /// Apply before `.task` and other side effects: the view is copied into each mask.
-    @ViewBuilder func selectionRing(_ on: Bool, width: CGFloat = 2.5) -> some View {
+    @ViewBuilder func selectionRing(_ on: Bool, width: CGFloat = 2) -> some View {
         if on {
             background {
                 ZStack {
