@@ -1,16 +1,32 @@
 import AppKit
+import CryptoKit
 import Observation
 
 struct Item: Codable, Identifiable, Equatable {
     var id = UUID()
     var date = Date()
     var text: String?
-    var image: Data?  // PNG
+    /// Formatting copied with `text` (pasteboard type → blob name), e.g. RTF and HTML, so it pastes styled.
+    var formats: [String: String]?
+    /// Blob name of the PNG (see `Clipboard.blobs`).
+    var png: String?
     var files: [String]?  // file paths
+    var pinned: Bool?
+    /// Before 0.1.2 images were stored inline here; read only to move them into blobs.
+    var image: Data?
 
     func sameContent(as other: Item) -> Bool {
-        text == other.text && image == other.image && files == other.files
+        text == other.text && png == other.png && files == other.files
     }
+
+    var isPinned: Bool { pinned == true }
+
+    /// Files still on disk; a moved or deleted file can't be copied back.
+    var existingFiles: [String]? {
+        files?.filter { FileManager.default.fileExists(atPath: $0) }
+    }
+
+    var isMissing: Bool { existingFiles?.isEmpty == true }
 
     /// Label shown under the tile.
     @MainActor var title: String {
@@ -18,7 +34,7 @@ struct Item: Codable, Identifiable, Equatable {
             let name = (first as NSString).lastPathComponent
             return files.count > 1 ? "\(name) +\(files.count - 1)" : name
         }
-        if image != nil { return L(.image) }
+        if png != nil { return L(.image) }
         if let text, let url = URL(string: text.trimmingCharacters(in: .whitespacesAndNewlines)),
            url.scheme?.hasPrefix("http") == true, let host = url.host() {
             return host
@@ -38,6 +54,31 @@ final class Clipboard {
         "com.agilebits.onepassword", "net.antelle.keeweb", "de.petermaurer.TransientPasteboardType",
         "com.typeit4me.clipping", "Pasteboard generator type",
     ]
+    nonisolated static let ignoredAppsKey = "ignoredApps"
+    /// Password apps, ignored until the user changes the list.
+    nonisolated static let defaultIgnoredApps = ["com.apple.keychainaccess", "com.apple.Passwords"]
+    static var ignoredApps: [String] {
+        get { UserDefaults.standard.stringArray(forKey: ignoredAppsKey) ?? defaultIgnoredApps }
+        set { UserDefaults.standard.set(newValue, forKey: ignoredAppsKey) }
+    }
+
+    nonisolated static let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        .appendingPathComponent("Copi", isDirectory: true)  // pre-rename name; kept so existing history survives
+    /// Images and formatting live here as files named by their SHA-256, so history.json stays small and
+    /// each copy writes only what's new.
+    nonisolated static let blobs = dir.appendingPathComponent("blobs", isDirectory: true)
+
+    nonisolated static func blobURL(_ name: String) -> URL { blobs.appendingPathComponent(name) }
+
+    /// Writes `data` under its hash (once) and returns the blob name.
+    nonisolated static func storeBlob(_ data: Data, ext: String = "") -> String? {
+        let hash = SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+        let name = ext.isEmpty ? hash : hash + "." + ext
+        let url = blobURL(name)
+        if FileManager.default.fileExists(atPath: url.path) { return name }
+        return (try? data.write(to: url, options: .atomic)) != nil ? name : nil
+    }
+
     private(set) var items: [Item] = []
     /// When off, copies are ignored (header switch, like Wi‑Fi's on/off).
     private(set) var accessBlocked = false
@@ -53,16 +94,26 @@ final class Clipboard {
     @ObservationIgnored private let fileURL: URL
 
     init() {
-        let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("Copi", isDirectory: true)  // pre-rename name; kept so existing history survives
+        let dir = Self.dir
         // History can hold anything the user copied: keep it readable by this user only.
-        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true,
-                                                 attributes: [.posixPermissions: 0o700])
-        try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: dir.path)
+        for folder in [dir, Self.blobs] {
+            try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true,
+                                                     attributes: [.posixPermissions: 0o700])
+            try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: folder.path)
+        }
         fileURL = dir.appendingPathComponent("history.json")
         if let data = try? Data(contentsOf: fileURL),
            let saved = try? JSONDecoder().decode([Item].self, from: data) {
             items = saved
+            // Move images stored inline by older versions into blob files.
+            if items.contains(where: { $0.image != nil }) {
+                for i in items.indices {
+                    guard let data = items[i].image, let name = Self.storeBlob(data, ext: "png") else { continue }
+                    items[i].png = name
+                    items[i].image = nil
+                }
+                save()
+            }
         }
         timer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.poll() }
@@ -83,6 +134,7 @@ final class Clipboard {
         guard pendingChange == pb.changeCount else { pendingChange = pb.changeCount; return }
         lastChange = pb.changeCount
         guard isRecording else { return }
+        if let app = NSWorkspace.shared.frontmostApplication?.bundleIdentifier, Self.ignoredApps.contains(app) { return }
 
         // Password managers and generators mark secrets and throwaway data with these types; never store them.
         if pb.types?.contains(where: { Self.skippedTypes.contains($0.rawValue) }) == true { return }
@@ -93,26 +145,53 @@ final class Clipboard {
             add(Item(files: urls.map(\.path)))
         } else if let s = pb.string(forType: .string), !s.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             guard s.utf8.count <= Self.maxBytes else { return }
-            add(Item(text: s))
+            var item = Item(text: s)
+            var formats: [String: String] = [:]
+            for type in Self.richTypes {
+                if let data = pb.data(forType: type), data.count <= Self.maxBytes,
+                   let name = Self.storeBlob(data) {
+                    formats[type.rawValue] = name
+                }
+            }
+            item.formats = formats.isEmpty ? nil : formats
+            add(item)
         } else if let img = NSImage(pasteboard: pb), let tiff = img.tiffRepresentation,
                   let png = NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:]) {
-            guard png.count <= Self.maxBytes else { return }
-            add(Item(image: png))
+            guard png.count <= Self.maxBytes, let name = Self.storeBlob(png, ext: "png") else { return }
+            add(Item(png: name))
         }
     }
 
-    func copy(_ item: Item) {
+    /// Styled text formats kept alongside the plain string.
+    private static let richTypes: [NSPasteboard.PasteboardType] = [.rtf, .html]
+
+    /// Puts the item back on the pasteboard. False when nothing could be written (its files are gone).
+    @discardableResult
+    func copy(_ item: Item) -> Bool {
         let pb = NSPasteboard.general
-        pb.clearContents()
-        if let files = item.files {
+        if let files = item.existingFiles {
+            guard !files.isEmpty else { return false }
+            pb.clearContents()
             pb.writeObjects(files.map { URL(fileURLWithPath: $0) as NSURL })
         } else if let text = item.text {
-            pb.setString(text, forType: .string)
-        } else if let data = item.image, let img = NSImage(data: data) {
+            let entry = NSPasteboardItem()
+            entry.setString(text, forType: .string)
+            for (type, name) in item.formats ?? [:] {
+                if let data = try? Data(contentsOf: Self.blobURL(name)) {
+                    entry.setData(data, forType: NSPasteboard.PasteboardType(type))
+                }
+            }
+            pb.clearContents()
+            pb.writeObjects([entry])
+        } else if let name = item.png, let img = NSImage(contentsOf: Self.blobURL(name)) {
+            pb.clearContents()
             pb.writeObjects([img])
+        } else {
+            return false
         }
         lastChange = pb.changeCount  // don't re-capture our own write
         add(item)
+        return true
     }
 
 
@@ -128,25 +207,43 @@ final class Clipboard {
         save()
     }
 
-    func clear() {
-        items = []
+    func togglePin(_ item: Item) {
+        guard let i = items.firstIndex(where: { $0.id == item.id }) else { return }
+        items[i].pinned = items[i].isPinned ? nil : true
+        items = Self.ordered(items)
         save()
     }
 
-    // shortcut: images live base64-encoded inside one JSON file; move them to separate files if history gets large.
+    /// Pinned items stay.
+    func clear() {
+        items = items.filter(\.isPinned)
+        save()
+    }
+
     private func save() {
         guard let data = try? JSONEncoder().encode(items) else { return }
         try? data.write(to: fileURL, options: .atomic)
         try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: fileURL.path)
+        // Drop blobs no item uses any more.
+        let used = Set(items.flatMap { [$0.png].compactMap { $0 } + Array(($0.formats ?? [:]).values) })
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: Self.blobs.path)) ?? []
+        for name in names where !used.contains(name) {
+            try? FileManager.default.removeItem(at: Self.blobURL(name))
+        }
     }
 
-    /// New item goes on top; an existing copy of the same content moves up instead of duplicating.
+    /// New item goes on top; an existing copy of the same content moves up instead of duplicating
+    /// (and stays pinned if it was).
     nonisolated static func inserting(_ item: Item, into items: [Item]) -> [Item] {
-        var new = items.filter { !$0.sameContent(as: item) }
         var top = item
         top.date = Date()
-        new.insert(top, at: 0)
-        return Array(new.prefix(limit))
+        if items.contains(where: { $0.sameContent(as: item) && $0.isPinned }) { top.pinned = true }
+        return ordered([top] + items.filter { !$0.sameContent(as: item) })
+    }
+
+    /// Pinned items first; the rest, newest first, capped at `limit`. Order within each group is kept.
+    nonisolated static func ordered(_ items: [Item]) -> [Item] {
+        items.filter(\.isPinned) + items.filter { !$0.isPinned }.prefix(limit)
     }
 
     nonisolated static func selfCheck() {
@@ -158,6 +255,44 @@ final class Clipboard {
         for i in 0..<(limit + 10) { list = inserting(Item(text: "\(i)"), into: list) }
         precondition(list.count == limit, "history should be capped at \(limit)")
         precondition(list.first?.text == "\(limit + 9)", "newest should be first")
+        var pinned = Item(text: "p")
+        pinned.pinned = true
+        list = ordered(list + [pinned])
+        precondition(list.first?.text == "p" && list.count == limit + 1, "pinned on top, outside the limit")
+        list = inserting(Item(text: "p"), into: list)
+        precondition(list.first?.isPinned == true && list.filter { $0.text == "p" }.count == 1, "recopy keeps pin")
+        list = inserting(Item(text: "new"), into: list)
+        precondition(list[0].text == "p" && list[1].text == "new" && list.count == limit + 1, "new goes under pins")
         print("self-check OK")
+    }
+}
+
+/// Pastes into the app in front after an item is chosen, by posting ⌘V. Posting keys needs
+/// Accessibility permission; without it CoPi only puts the item on the clipboard.
+@MainActor enum AutoPaste {
+    static let defaultsKey = "autoPaste"
+    static let settings = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!
+
+    static var isOn: Bool { UserDefaults.standard.bool(forKey: defaultsKey) }
+    static var isTrusted: Bool { AXIsProcessTrusted() }
+
+    /// Shows macOS's own "allow Accessibility" prompt.
+    static func requestPermission() {
+        // The value of kAXTrustedCheckOptionPrompt (a global var Swift 6 won't read from here).
+        _ = AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)
+    }
+
+    /// The panel doesn't activate CoPi, so the app the user was in is still in front once it closes.
+    static func pasteSoon() {
+        guard isOn, isTrusted else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+            // shortcut: key code 9 is V on ANSI-style layouts (QWERTY, Turkish Q); Dvorak-like layouts need a lookup.
+            let source = CGEventSource(stateID: .combinedSessionState)
+            for down in [true, false] {
+                let event = CGEvent(keyboardEventSource: source, virtualKey: 9, keyDown: down)
+                event?.flags = .maskCommand
+                event?.post(tap: .cghidEventTap)
+            }
+        }
     }
 }

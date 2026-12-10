@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 VERSION=0.1.1   # bump for each release; the tag is v$VERSION
-BUILD=2
+BUILD=3
 
 swift build -c release --arch arm64 --arch x86_64   # universal: Apple Silicon and Intel
 BIN="$(swift build -c release --arch arm64 --arch x86_64 --show-bin-path)/Copi"

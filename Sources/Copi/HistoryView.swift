@@ -208,7 +208,10 @@ struct HistoryView: View {
                             .onHover { if $0 { selection = item.id } }
                             .contextMenu {
                                 Button(L(.copy), systemImage: "doc.on.doc") { use(item) }
-                                if let path = item.files?.first {
+                                    .disabled(item.isMissing)
+                                Button(item.isPinned ? L(.unpin) : L(.pin),
+                                       systemImage: item.isPinned ? "pin.slash" : "pin") { clipboard.togglePin(item) }
+                                if let path = item.existingFiles?.first {
                                     Button(L(.showInFinder), systemImage: "folder") {
                                         NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: path)])
                                     }
@@ -236,9 +239,10 @@ struct HistoryView: View {
     private var selectedItem: Item? { filtered.first { $0.id == selection } }
 
     private func use(_ item: Item) {
-        clipboard.copy(item)
+        guard clipboard.copy(item) else { NSSound.beep(); return }  // its files were moved or deleted
         query = ""
         NSApp.keyWindow?.close()
+        AutoPaste.pasteSoon()
     }
 
     private func selectFirst() {
@@ -305,24 +309,28 @@ private struct Tile: View {
                 .background(selected ? AnyShapeStyle(.tint) : AnyShapeStyle(.clear), in: Capsule())
                 .frame(maxWidth: 108)
 
-            Text(item.date, format: .relative(presentation: .named))
-                .font(.system(size: 10))
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
+            HStack(spacing: 3) {
+                if item.isPinned { Image(systemName: "pin.fill") }
+                if item.isMissing {
+                    Text(L(.missingFile))
+                } else {
+                    Text(item.date, format: .relative(presentation: .named))
+                }
+            }
+            .font(.system(size: 10))
+            .foregroundStyle(.secondary)
+            .lineLimit(1)
         }
     }
 
-    private var isText: Bool { item.files == nil && item.image == nil }
+    private var isText: Bool { item.files == nil && item.png == nil }
 
     @ViewBuilder private var preview: some View {
         if let path = item.files?.first {
             FileThumbnail(path: path, selected: selected)
-        } else if let data = item.image, let img = NSImage(data: data) {
-            Image(nsImage: img)
-                .resizable()
-                .scaledToFit()
-                .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
-                .selectionRing(selected)
+                .opacity(item.isMissing ? 0.4 : 1)
+        } else if let name = item.png {
+            FileThumbnail(path: Clipboard.blobURL(name).path, selected: selected)
         } else {
             Text(item.text ?? "")
                 .font(.system(size: 10))
