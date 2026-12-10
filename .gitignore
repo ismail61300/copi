@@ -3,3 +3,4 @@ CoPi.app
 .DS_Store
 .swiftpm/
 CLAUDE.md
+dist/

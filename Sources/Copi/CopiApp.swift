@@ -8,6 +8,8 @@ struct CopiApp: App {
         if CommandLine.arguments.contains("--self-check") {
             Clipboard.selfCheck()
             Strings.selfCheck()
+            precondition(UpdateChecker.isNewer("0.2.0", than: "0.1.9") && UpdateChecker.isNewer("v1.10", than: "1.9"))
+            precondition(!UpdateChecker.isNewer("0.1.0", than: "0.1") && !UpdateChecker.isNewer("1.0-beta", than: "0.1"))
             exit(0)
         }
     }
@@ -40,6 +42,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         item.button?.action = #selector(togglePanel)
         statusItem = item
 
+        Task { await UpdateChecker.shared.checkIfDue() }
         HotKey.shared.action = { [weak self] in self?.togglePanel() }
         HotKey.shared.set(Shortcut.load())
         // The recorder in Settings writes the shortcut to UserDefaults; re-register when it changes.

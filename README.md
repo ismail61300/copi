@@ -14,10 +14,21 @@ images and files) and lets you copy it again with one click. No account, no trac
 
 Requires macOS 14 or later.
 
+## Install
+
+Download `CoPi.dmg` from the [latest release](https://github.com/ismail61300/copi/releases/latest) and drag
+CoPi to Applications. Releases are signed with a Developer ID certificate and notarized by Apple.
+
 ## Privacy
 
-History is stored only on your Mac, in `~/Library/Application Support/Copi/history.json`. CoPi makes no
-network requests.
+History is stored only on your Mac, in `~/Library/Application Support/Copi/history.json`. Its only network
+request is the optional update check (Settings → Updates): one HTTPS call to the GitHub releases API, when you
+press *Check Now* or, if you turned it on, once a day. An update is installed only when you press *Install and
+Restart*, and only if it is signed by the same developer.
+
+On macOS 15.4 and later the system can ask before, or block, apps that read the clipboard in the background
+(Privacy & Security → Paste from Other Apps). If CoPi is set to *Ask* or *Deny* there, it shows a warning with
+a link to that setting; set it to *Allow*.
 
 ## Build
 
@@ -27,6 +38,10 @@ No Xcode project: a Swift package plus a build script.
 ./build.sh       # builds, runs the self-checks, writes CoPi.app (ad-hoc signed)
 open CoPi.app
 ```
+
+`scripts/release.sh` builds, signs with the first "Developer ID Application" identity in the keychain,
+writes `dist/CoPi.dmg` and notarizes it if the notarytool profile `$NOTARY_PROFILE` (default
+`soundpath-notary`) exists. Bump `VERSION` in `build.sh` before each release; the tag is `v<VERSION>`.
 
 The app icon is drawn by `scripts/icon.swift` during the build.
 
@@ -44,6 +59,7 @@ Sources/Copi/HistoryView.swift  menu bar panel
 Sources/Copi/CopiApp.swift      app entry, status item, panel, windows
 Sources/Copi/Windows.swift      Settings and About
 Sources/Copi/Shortcut.swift     global hot key and shortcut recorder
+Sources/Copi/UpdateChecker.swift  GitHub release check and in-place update
 Sources/Copi/Strings.swift      UI text in 11 languages
 scripts/icon.swift              app icon
 ```

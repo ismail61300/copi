@@ -48,6 +48,18 @@ struct HistoryView: View {
                     .padding(.horizontal, 4)
             }
 
+            if clipboard.accessBlocked {
+                Button { NSWorkspace.shared.open(Clipboard.privacySettings) } label: {
+                    Label(L(.accessBlocked), systemImage: "exclamationmark.triangle.fill")
+                        .font(.system(size: 11))
+                        .foregroundStyle(.orange)
+                        .multilineTextAlignment(.leading)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, 4)
+                }
+                .buttonStyle(.plain)
+            }
+
             Group {
                 if filtered.isEmpty {
                     ContentUnavailableView(

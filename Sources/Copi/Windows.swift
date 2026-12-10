@@ -10,6 +10,8 @@ struct SettingsView: View {
     let clipboard: Clipboard
     @AppStorage(Shortcut.defaultsKey) private var shortcutJSON = ""
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
+    @AppStorage(UpdateChecker.autoKey) private var updateAuto = false
+    private let updates = UpdateChecker.shared
 
     var body: some View {
         Form {
@@ -49,6 +51,14 @@ struct SettingsView: View {
             Section {
                 Toggle(L(.recordCopies), isOn: Binding(get: { clipboard.isRecording },
                                                       set: { clipboard.isRecording = $0 }))
+                if clipboard.accessBlocked {
+                    LabeledContent {
+                        Button(L(.openPrivacy)) { NSWorkspace.shared.open(Clipboard.privacySettings) }
+                    } label: {
+                        Label(L(.accessBlocked), systemImage: "exclamationmark.triangle.fill")
+                            .foregroundStyle(.orange)
+                    }
+                }
             } header: {
                 Text(L(.history))
             } footer: {
@@ -63,6 +73,25 @@ struct SettingsView: View {
             } footer: {
                 footer(L(.historyHint, Clipboard.limit))
             }
+
+            Section {
+                Toggle(L(.updateAuto), isOn: $updateAuto)
+                LabeledContent {
+                    switch updates.state {
+                    case .available:
+                        Button(L(.updateInstall)) { Task { await updates.install() } }
+                    default:
+                        Button(L(.updateCheck)) { Task { await updates.check() } }
+                            .disabled(updates.state == .checking || updates.state == .installing)
+                    }
+                } label: {
+                    Text(updateStatus).foregroundStyle(.secondary)
+                }
+            } header: {
+                Text(L(.updates))
+            } footer: {
+                footer(L(.updateNote))
+            }
         }
         .formStyle(.grouped)
         .scrollDisabled(true)
@@ -70,6 +99,17 @@ struct SettingsView: View {
         .frame(width: 500)
         .fixedSize(horizontal: false, vertical: true)  // no scrolling: the window is as tall as the form
         .navigationTitle(L(.settingsTitle))
+    }
+
+    private var updateStatus: String {
+        switch updates.state {
+        case .idle: L(.versionLabel) + " " + UpdateChecker.currentVersion
+        case .checking: L(.updateChecking)
+        case .upToDate: L(.upToDate)
+        case .available(let version, _, _): L(.updateAvailable, version)
+        case .installing: L(.updateInstalling)
+        case .failed: L(.updateFailed)
+        }
     }
 
     /// Section notes: leading-aligned and secondary, as in SoundPath's Settings.

@@ -32,6 +32,9 @@ final class Clipboard {
     nonisolated static let limit = 200
     private(set) var items: [Item] = []
     /// When off, copies are ignored (header switch, like Wi‑Fi's on/off).
+    private(set) var accessBlocked = false
+    static let privacySettings = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Pasteboard")!
+
     var isRecording = UserDefaults.standard.object(forKey: "isRecording") as? Bool ?? true {
         didSet { UserDefaults.standard.set(isRecording, forKey: "isRecording") }
     }
@@ -59,6 +62,11 @@ final class Clipboard {
 
     private func poll() {
         let pb = NSPasteboard.general
+        // macOS 15.4+ can ask before, or block, reading the pasteboard (Paste from Other Apps).
+        if #available(macOS 15.4, *) {
+            let blocked = pb.accessBehavior == .ask || pb.accessBehavior == .alwaysDeny
+            if blocked != accessBlocked { accessBlocked = blocked }
+        }
         guard pb.changeCount != lastChange else { return }
         // Writers clear first, then write without bumping changeCount; wait one tick so we don't read half-written contents.
         guard pendingChange == pb.changeCount else { pendingChange = pb.changeCount; return }
