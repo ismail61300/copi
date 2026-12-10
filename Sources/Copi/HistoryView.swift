@@ -21,6 +21,8 @@ struct HistoryView: View {
     let open: (AppWindow) -> Void
     @State private var query = ""
     @State private var selection: Item.ID?
+    /// Set only by keyboard moves: hovering a half-visible tile must not scroll the grid under the pointer.
+    @State private var scrollTarget: Item.ID?
     @FocusState private var searchFocused: Bool
     @AppStorage(Shortcut.defaultsKey) private var shortcutJSON = ""
 
@@ -79,12 +81,12 @@ struct HistoryView: View {
         .padding(Metrics.panelPadding)
         .frame(width: Metrics.panelWidth, height: 560)
         .onAppear {
-            selection = filtered.first?.id
+            selectFirst()
             searchFocused = true
         }
-        .onChange(of: query) { selection = filtered.first?.id }
+        .onChange(of: query) { selectFirst() }
         .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { _ in
-            selection = filtered.first?.id
+            selectFirst()
             searchFocused = true
         }
     }
@@ -225,7 +227,7 @@ struct HistoryView: View {
                                        .init(color: .black, location: 0.92), .init(color: .clear, location: 1)],
                                startPoint: .top, endPoint: .bottom)
             )
-            .onChange(of: selection) { _, id in
+            .onChange(of: scrollTarget) { _, id in
                 if let id { proxy.scrollTo(id) }
             }
         }
@@ -239,13 +241,19 @@ struct HistoryView: View {
         NSApp.keyWindow?.close()
     }
 
+    private func selectFirst() {
+        selection = filtered.first?.id
+        scrollTarget = selection
+    }
+
     private func move(_ delta: Int) {
         guard !filtered.isEmpty else { return }
         guard let i = filtered.firstIndex(where: { $0.id == selection }) else {
-            selection = filtered.first?.id
+            selectFirst()
             return
         }
         selection = filtered[min(max(i + delta, 0), filtered.count - 1)].id
+        scrollTarget = selection
     }
 
     private func handle(_ key: KeyEquivalent) -> Bool {
