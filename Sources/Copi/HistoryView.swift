@@ -289,12 +289,10 @@ private struct Tile: View {
                     .clipShape(shape)
                     .overlay(shape.strokeBorder(selected ? AnyShapeStyle(.tint) : AnyShapeStyle(.clear), lineWidth: 2.5))
             } else {
-                // Files and images stand on their own: a real preview gets a ring hugging it, a plain icon
-                // (folder, no Quick Look preview) gets Finder's grey highlight.
+                // Files, folders and images stand on their own; selection is a ring hugging the preview or icon.
                 preview
                     .padding(5)
                     .frame(width: 108, height: 84)
-                    .background(selected && !hasPreview ? AnyShapeStyle(.quaternary) : AnyShapeStyle(.clear), in: shape)
             }
 
             Text(item.title)
@@ -315,18 +313,16 @@ private struct Tile: View {
     }
 
     private var isText: Bool { item.files == nil && item.image == nil }
-    @State private var hasPreview = false
 
     @ViewBuilder private var preview: some View {
         if let path = item.files?.first {
-            FileThumbnail(path: path, selected: selected, hasPreview: $hasPreview)
+            FileThumbnail(path: path, selected: selected)
         } else if let data = item.image, let img = NSImage(data: data) {
             Image(nsImage: img)
                 .resizable()
                 .scaledToFit()
                 .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
                 .selectionRing(selected)
-                .onAppear { hasPreview = true }
         } else {
             Text(item.text ?? "")
                 .font(.system(size: 10))
@@ -342,15 +338,13 @@ private struct Tile: View {
 private struct FileThumbnail: View {
     let path: String
     let selected: Bool
-    @Binding var hasPreview: Bool
     @State private var thumbnail: NSImage?
 
     var body: some View {
         Image(nsImage: thumbnail ?? NSWorkspace.shared.icon(forFile: path))
             .resizable()
             .scaledToFit()
-            .selectionRing(selected && thumbnail != nil)
-            .onChange(of: thumbnail != nil) { _, loaded in hasPreview = loaded }
+            .selectionRing(selected)
             .task(id: path) {
                 let request = QLThumbnailGenerator.Request(
                     fileAt: URL(fileURLWithPath: path), size: CGSize(width: 108, height: 84),
