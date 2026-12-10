@@ -16,7 +16,6 @@ struct SettingsView: View {
     @AppStorage(AutoPaste.defaultsKey) private var autoPaste = false
     @State private var pasteAllowed = AutoPaste.isTrusted
     @State private var ignoredApps = Clipboard.ignoredApps
-    @AppStorage(Clipboard.savePasswordsKey) private var savePasswords = true
     @AppStorage(Clipboard.limitKey) private var historyLimit = 200
     private let updates = UpdateChecker.shared
 
@@ -52,10 +51,9 @@ struct SettingsView: View {
                     HStack(spacing: 6) {
                         Text(L(.recordCopies))
                         InfoButton(text: [L(.recordHint), L(.ignoredHint), L(.historyHint, historyLimit),
-                                          L(.pinnedHint), L(.passwordsHint)].joined(separator: "\n\n"))
+                                          L(.pinnedHint)].joined(separator: "\n\n"))
                     }
                 }
-                Toggle(L(.savePasswords), isOn: $savePasswords)
                 if clipboard.accessBlocked {
                     LabeledContent {
                         Button(L(.openPrivacy)) { NSWorkspace.shared.open(Clipboard.privacySettings) }
