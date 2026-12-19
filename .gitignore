@@ -4,3 +4,6 @@ CoPi.app
 .swiftpm/
 CLAUDE.md
 dist/
+scripts/dmg/background.png
+scripts/dmg/background.tiff
+scripts/dmg/background@2x.png

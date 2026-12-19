@@ -22,53 +22,9 @@ fi
 codesign --verify --strict "$APP"
 
 echo "== dmg"
-WORK=$(mktemp -d)
-trap 'rm -rf "$WORK"' EXIT
-rm -rf dist && mkdir -p dist "$WORK/dmg"
-cp -R "$APP" "$WORK/dmg/"
-ln -s /Applications "$WORK/dmg/Applications"
-# Lay out the window in Finder (stored in the volume's .DS_Store): big icons, CoPi left,
-# Applications right, a small window centred on a 1710×1107 screen.
-hdiutil create -volname CoPi -srcfolder "$WORK/dmg" -ov -format UDRW "$WORK/rw.dmg" >/dev/null
-VOLUME=$(hdiutil attach -readwrite -noverify -noautoopen "$WORK/rw.dmg" | sed -n 's|.*\(/Volumes/.*\)$|\1|p' | head -1)
-osascript <<APPLESCRIPT
-tell application "Finder"
-  tell disk "$(basename "$VOLUME")"
-    open
-    set current view of container window to icon view
-    set toolbar visible of container window to false
-    set statusbar visible of container window to false
-    try
-      set pathbar visible of container window to false
-    end try
-    -- 224 pt of content under a 28 pt title bar, centred on a 1710×1107 screen: icons (128) with names
-    -- (~24) and 36 pt free above and below.
-    set bounds of container window to {585, 427, 1125, 679}
-    set opts to the icon view options of container window
-    set arrangement of opts to not arranged
-    set icon size of opts to 128
-    set text size of opts to 13
-    set position of item "CoPi.app" of container window to {140, 100}
-    set position of item "Applications" of container window to {400, 100}
-    update without registering applications
-    close
-    -- Finder writes .DS_Store lazily: reopen and wait so the layout is on disk before detaching.
-    delay 2
-    open
-    delay 2
-    close
-  end tell
-end tell
-APPLESCRIPT
-sleep 2
-sync
-hdiutil detach "$VOLUME" >/dev/null
-# Opening the volume in Finder made fseventsd write .fseventsd, which Finders that show hidden files
-# display. Remove it on a mount Finder doesn't see, so nothing recreates it.
-VOLUME=$(hdiutil attach -readwrite -noverify -noautoopen -nobrowse "$WORK/rw.dmg" | sed -n 's|.*\(/Volumes/.*\)$|\1|p' | head -1)
-rm -rf "$VOLUME/.fseventsd"
-hdiutil detach "$VOLUME" >/dev/null
-hdiutil convert "$WORK/rw.dmg" -format UDZO -o dist/CoPi.dmg >/dev/null
+rm -rf dist && mkdir -p dist
+# Styled window like DataPath's: background drawn by scripts/dmg-background.swift.
+scripts/make-dmg.sh "$APP" dist/CoPi.dmg
 [ -n "$IDENTITY" ] && codesign --timestamp -s "$IDENTITY" dist/CoPi.dmg
 
 if [ -n "$IDENTITY" ] && xcrun notarytool history --keychain-profile "$NOTARY_PROFILE" >/dev/null 2>&1; then

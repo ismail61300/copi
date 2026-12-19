@@ -3,8 +3,8 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-VERSION=0.1.2   # bump for each release; the tag is v$VERSION
-BUILD=3
+VERSION=0.1.3   # bump for each release; the tag is v$VERSION
+BUILD=4
 
 swift build -c release --arch arm64 --arch x86_64   # universal: Apple Silicon and Intel
 BIN="$(swift build -c release --arch arm64 --arch x86_64 --show-bin-path)/Copi"
@@ -15,7 +15,10 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 # SwiftPM records the deployment target (14.0) as the SDK version, so macOS runs the app in
 # compatibility mode (old window corners and controls). Record the real SDK, as Xcode does.
-vtool -set-build-version macos 14.0 "$(xcrun --show-sdk-version)" -replace \
+# `--sdk macosx`: a bare `xcrun --show-sdk-version` can resolve to a broken SDK and print nothing.
+SDK_VERSION=$(xcrun --sdk macosx --show-sdk-version 2>/dev/null || true)
+[ -n "$SDK_VERSION" ] || { echo "error: no macOS SDK version (xcrun --sdk macosx --show-sdk-version)" >&2; exit 1; }
+vtool -set-build-version macos 14.0 "$SDK_VERSION" -replace \
   -output "$APP/Contents/MacOS/CoPi" "$BIN"
 
 # App icon
